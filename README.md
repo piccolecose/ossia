@@ -4,7 +4,7 @@
 
 Copy `Hero.tsx` to `Hero_A.tsx` and `Hero_B.tsx`, change B, and half your visitors see it. Imports stay the same. Results go into your own PostgreSQL, MySQL or SQLite database, and a report tells you which variant did better.
 
-There is no service to sign up for, and nothing else is installed. ossia adds under 1 KB to a page.
+There is no service to sign up for, and nothing else is installed. ossia adds about 1 KB to a page.
 
 > In sheet music, an _ossia_ is an alternative passage printed alongside the original.
 
