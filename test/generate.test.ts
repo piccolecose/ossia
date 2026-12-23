@@ -196,6 +196,17 @@ describe('generate', () => {
     expect(generate(root, { write: true, force: true }).changed).toEqual(['src/Card.tsx'])
   })
 
+  it('treats a wrapper that a formatter rewrote as unchanged', () => {
+    splitCard()
+    const formatted = read('src/Card.tsx')
+      .replaceAll("'", '"')
+      .replaceAll(/^(import .*|const .*|export .*)$/gm, '$1;')
+      .replace('{ id:', '{\n  id:')
+    write('src/Card.tsx', formatted)
+    expect(generate(root, { write: true })).toEqual({ changed: [], problems: [] })
+    expect(read('src/Card.tsx')).toBe(formatted)
+  })
+
   it('treats Windows line endings inside a setting as unchanged', () => {
     write(
       'src/Card.tsx',

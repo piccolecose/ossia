@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { type Config, type Project, parseConfig, type Test, type TestConfig } from '../core/config.ts'
 import { Problem } from './problem.ts'
-import { renderWrapper, wrapperState } from './wrapper.ts'
+import { renderWrapper, sameCode, wrapperState } from './wrapper.ts'
 
 const CONFIG = 'ossia.json'
 const COMPONENT = /\.[jt]sx$/
@@ -75,7 +75,7 @@ export function generate(root: string, options: { write: boolean; force?: boolea
     try {
       const wrapper = buildWrapper(root, test, suffixes)
       const current = read(root, test.file)
-      if (current?.replaceAll('\r\n', '\n') === wrapper) continue
+      if (current !== undefined && sameCode(current, wrapper)) continue
       if (current !== undefined && !options.force) checkReplaceable(test.file, current)
       outcome.changed.push(test.file)
       if (options.write) writeAtomic(join(root, test.file), wrapper)
