@@ -77,7 +77,7 @@ function findClientImporters(root: string, file: string): string[] {
   return listFiles(root, /\.[jt]sx?$/).filter((other) => {
     const text = read(root, other) ?? ''
     if (!/^\s*['"]use client['"]/.test(text)) return false
-    return [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].some(([, specifier]) => {
+    return [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].some(([, specifier = '']) => {
       // ponytail: assumes an alias like @/ points at the root or src/. Read tsconfig paths if one points elsewhere.
       const path = specifier.startsWith('.')
         ? posix.join(posix.dirname(other), specifier)
