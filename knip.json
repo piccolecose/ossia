@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/index.ts",
+    "src/next.ts",
+    "src/cli/bin.ts",
+    "src/server/{select,index}.tsx",
+    "src/server/proxy.ts",
+    "src/browser/{select,goals}.tsx",
+    "src/dashboard/index.tsx",
+    "src/adapters/*.ts",
+    "scripts/*.ts",
+    "e2e/*.spec.ts"
+  ],
+  "project": ["{src,scripts,test}/**/*.{ts,tsx}", "e2e/*.ts"],
+  "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"],
+  "ignoreBinaries": ["hk"],
+  "ignoreExportsUsedInFile": true
+}

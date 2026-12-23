@@ -1,0 +1,1 @@
+Each server in `serve.ts` starts from the plain Next.js app in `app`, then sets up ossia the way a person would: install the package, `ossia init`, `ossia split`, edit variant B. The same tests run against all of them.

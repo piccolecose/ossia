@@ -1,0 +1,24 @@
+# ossia
+
+> A/B test React components in Next.js with your own PostgreSQL, MySQL or SQLite database. No service, no dependencies. `npx ossia init` sets up a project, and `npx ossia split <file> --goal <goal>` starts a test.
+
+Needs Next.js 16 (App Router), React 19 and Node.js 22.13. Every command accepts `--json`.
+
+## Docs
+
+- [Getting started](docs/getting-started.md): install and connect a database
+- [Your first test](docs/first-test.md): one test from start to finish
+- [Production](docs/production.md): deploying, and reading results from a live site
+- [Components](docs/components.md): what can be tested, and limits
+- [Goals](docs/goals.md): recording goals from the server, clicks and webhooks
+- [Results](docs/results.md): what the numbers mean, and how much traffic you need
+- [Privacy](docs/privacy.md): what is stored, opting out, and why no consent banner is needed in some places
+- [Databases](docs/databases.md): Drizzle, Prisma, pg, postgres, mysql2, SQLite, or a separate user for extra security
+- [Commands](docs/cli.md)
+- [Configuration](docs/configuration.md)
+- [Server API](docs/api.md)
+- [Fixing problems](docs/troubleshooting.md)
+
+## Agents
+
+- [Skill](skills/ossia/SKILL.md): steps for setting up, running and finishing a test

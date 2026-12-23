@@ -1,0 +1,12 @@
+# Databases for `pnpm test`: docker compose up -d --wait
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: ossia }
+    ports: ['5544:5432']
+    healthcheck: { test: pg_isready -U postgres, interval: 1s, retries: 60 }
+  mysql:
+    image: mysql:8.4
+    environment: { MYSQL_ALLOW_EMPTY_PASSWORD: '1', MYSQL_DATABASE: ossia }
+    ports: ['3344:3306']
+    healthcheck: { test: mysqladmin ping -h 127.0.0.1, interval: 1s, retries: 60 }

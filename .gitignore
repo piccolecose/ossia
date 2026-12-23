@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+*.tgz
+*.tsbuildinfo
+test-results
+docs/.vitepress/cache
+docs/.vitepress/dist
+e2e/.apps
+e2e/.results

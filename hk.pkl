@@ -1,0 +1,42 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local code = List("**/*.ts", "**/*.tsx", "**/*.json")
+
+local checks = new Mapping<String, Step> {
+  ["oxfmt"] = (Builtins.oxfmt) {
+    glob = List("**/*.ts", "**/*.tsx", "**/*.json", "**/*.yml", "**/*.yaml", "**/*.toml")
+  }
+  // Rules and types depend on other files too, so these always look at the whole project.
+  ["oxlint"] {
+    glob = code
+    check = "oxlint"
+    fix = "oxlint --fix"
+    depends = List("oxfmt")
+  }
+  ["knip"] {
+    glob = code
+    check = "knip"
+  }
+  ["actionlint"] = Builtins.actionlint
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps = checks
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["check"] {
+    steps = checks
+  }
+  ["fix"] {
+    fix = true
+    steps = checks
+  }
+}
