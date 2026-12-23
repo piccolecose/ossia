@@ -16,6 +16,10 @@ hero v1  finished 2026-12-18
   engaged       53.19%   56.98%                98%
 ```
 
+`/ossia` on your site shows the same numbers:
+
+<img src="./images/dashboard.png" width="760" alt="The results page at /ossia. It shows 1,489 people saw A and 1,511 saw B, signup rates of 12.16% and 16.55%, and suggests B.">
+
 - **The bars** show how many people reached the goal. Both start at zero and use the same scale.
 - **Difference** is B's rate minus A's. The interval shows how far off that could reasonably be. If it includes zero, there may be no difference, even when the odds favour one side.
 - **Odds B is better** is how likely it is that B's real rate is higher. 50% means there's nothing between them.
