@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ossia">
+  <title>ossia</title>
+  <g stroke="#8b8b8b" stroke-width="3" stroke-linecap="round">
+    <line x1="16" y1="70" x2="144" y2="70" />
+    <line x1="16" y1="88" x2="144" y2="88" />
+    <line x1="16" y1="106" x2="144" y2="106" />
+    <line x1="16" y1="124" x2="144" y2="124" />
+    <line x1="16" y1="142" x2="144" y2="142" />
+  </g>
+  <g fill="#257de0">
+    <ellipse cx="62" cy="115" rx="13" ry="9.5" transform="rotate(-20 62 115)" />
+    <rect x="72" y="58" width="4" height="56" rx="2" />
+  </g>
+  <g fill="#e76624">
+    <ellipse cx="104" cy="54" rx="9" ry="6.5" transform="rotate(-20 104 54)" />
+    <rect x="111" y="16" width="3" height="38" rx="1.5" />
+  </g>
+</svg>

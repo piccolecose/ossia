@@ -4,7 +4,9 @@ export default defineConfig({
   title: 'ossia',
   description: 'A/B test React components in Next.js with your own database.',
   cleanUrls: true,
+  head: [['link', { rel: 'icon', href: '/logo.svg' }]],
   themeConfig: {
+    logo: '/logo.svg',
     search: { provider: 'local' },
     socialLinks: [{ icon: 'github', link: 'https://github.com/piccolecose/ossia' }],
     sidebar: [

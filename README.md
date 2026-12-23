@@ -1,31 +1,84 @@
-# ossia
+<div align="center">
+<h1 align="center">
+  <img src="docs/public/logo.svg" alt="" width="160" height="160" /><br>
+  ossia
+</h1>
 
-**A/B test React components in Next.js with your own database.**
+<p>
+  <a href="https://www.npmjs.com/package/ossia"><img alt="npm" src="https://img.shields.io/npm/v/ossia"></a>
+  <a href="https://github.com/piccolecose/ossia/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/piccolecose/ossia/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/npm/l/ossia"></a>
+</p>
+
+<p><b>A/B test React components in Next.js with your own database.</b></p>
+
+<p align="center">
+  <a href="docs/getting-started.md">Getting started</a> •
+  <a href="docs/first-test.md">Your first test</a> •
+  <a href="docs/index.md">Documentation</a> •
+  <a href="docs/cli.md">Commands</a>
+</p>
+</div>
+
+## What is it?
 
 Copy `Hero.tsx` to `Hero_A.tsx` and `Hero_B.tsx`, change B, and half your visitors see it. Imports stay the same. Results go into your own PostgreSQL, MySQL or SQLite database, and a report tells you which variant did better.
 
+- **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
+- **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
+- **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
+- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. It's built to need [no consent banner in the UK, France or California](docs/privacy.md#do-i-need-a-consent-banner).
+- **It can be locked down.** Give ossia [its own database user](docs/databases.md#extra-security-a-user-for-ossia), and it can't see the rest of your data.
+
 There is no service to sign up for, and nothing else is installed. ossia adds about 1 KB to a page.
 
-<img src="docs/images/report.png" width="760" alt="The report for a finished test. 12.16% of people who saw A signed up, and 16.55% of those who saw B. The odds that B is better are over 99.9%, so B is suggested.">
+Try something else if you need more than two variants, visual editing or targeting by audience.
 
 > In sheet music, an _ossia_ is an alternative passage printed alongside the original.
 
-[Get started](docs/getting-started.md) · [Your first test](docs/first-test.md) · [Documentation](docs/index.md) · [Commands](docs/cli.md)
+## Demo
+
+From your computer:
+
+<img src="docs/images/report.png" width="760" alt="The report for a finished test. 12.16% of people who saw A signed up, and 16.55% of those who saw B. The odds that B is better are over 99.9%, so B is suggested.">
+
+And at `/ossia` on your site, for people you allow:
+
+<img src="docs/images/dashboard.png" width="760" alt="The results page at /ossia. It shows 1,489 people saw A and 1,511 saw B, signup rates of 12.16% and 16.55%, and suggests B.">
 
 ## Quick start
 
-In a Next.js 16 project that uses the App Router:
+You need a Next.js 16 project that uses the App Router.
+
+### Install ossia
 
 ```sh
 npm install ossia
 npx ossia init
+```
+
+`init` lists the files it will change, and asks before touching them. It uses the database client you already have.
+
+### Create the tables
+
+```sh
 npx drizzle-kit generate && npx drizzle-kit migrate
+```
+
+This creates three tables. It's for Drizzle, and `init` prints the right command for [Prisma or plain SQL](docs/databases.md).
+
+### Split a component
+
+```sh
 npx ossia split src/components/Hero.tsx --goal signup
 ```
 
-`init` lists the files it will change, and asks before touching them. It uses the database client you already have. The third command creates three tables. It's for Drizzle, and `init` prints the right one for [Prisma or plain SQL](docs/databases.md).
+Now edit `Hero_B.tsx`.
 
-Now edit `Hero_B.tsx`, and record the goal where it happens:
+### Record the goal
+
+Call `track` where the goal happens:
 
 ```ts
 import { track } from '@/ossia.server'
@@ -33,7 +86,9 @@ import { track } from '@/ossia.server'
 await track('signup')
 ```
 
-Deploy, read the results at `/ossia` on your site or from your computer, and keep the winner:
+### Read the results and keep the winner
+
+Deploy, then read the results at `/ossia` on your site or from your computer:
 
 ```sh
 npx ossia report hero --url https://example.com
@@ -42,7 +97,7 @@ npx ossia promote hero B
 
 [Your first test](docs/first-test.md) explains each step.
 
-## Everyday commands
+## Commands
 
 | Command | Use it to |
 | --- | --- |
@@ -53,17 +108,11 @@ npx ossia promote hero B
 | `ossia check` | Fail CI if generated files are out of date |
 | `ossia doctor` | Find out why something isn't working |
 
-Add `--json` to any of them for output that programs can read.
+Add `--json` to any of them for output that programs can read. [All commands](docs/cli.md).
 
-## Why ossia?
+## Full documentation
 
-- **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
-- **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
-- **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
-- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. It's built to need [no consent banner in the UK, France or California](docs/privacy.md#do-i-need-a-consent-banner).
-- **It can be locked down.** Give ossia [its own database user](docs/databases.md#extra-security-a-user-for-ossia), and it can't see the rest of your data.
-
-Try something else if you need more than two variants, visual editing or targeting by audience.
+The [documentation](docs/index.md) covers [production](docs/production.md), [goals](docs/goals.md), [reading results](docs/results.md), [privacy](docs/privacy.md) and [fixing problems](docs/troubleshooting.md).
 
 ## For coding agents
 
