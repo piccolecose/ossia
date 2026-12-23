@@ -1,0 +1,105 @@
+{
+  "name": "ossia",
+  "version": "0.1.0",
+  "description": "A/B test React components in Next.js with your own database. No service, no dependencies.",
+  "keywords": [
+    "ab-testing",
+    "a/b testing",
+    "split-testing",
+    "experiments",
+    "nextjs",
+    "react",
+    "drizzle",
+    "prisma",
+    "self-hosted",
+    "privacy"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/piccolecose/splitkit.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "ossia": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "schema.json",
+    "skills",
+    "llms.txt"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./select": {
+      "types": "./dist/server/select.d.ts",
+      "react-server": "./dist/server/select.js",
+      "default": "./dist/browser/select.js"
+    },
+    "./goals": "./dist/browser/goals.js",
+    "./proxy": "./dist/server/proxy.js",
+    "./server": "./dist/server/index.js",
+    "./dashboard": "./dist/dashboard/index.js",
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
+    },
+    "./drizzle": "./dist/adapters/drizzle.js",
+    "./prisma": "./dist/adapters/prisma.js",
+    "./pg": "./dist/adapters/pg.js",
+    "./mysql": "./dist/adapters/mysql.js",
+    "./sqlite": "./dist/adapters/sqlite.js",
+    "./schema.json": "./schema.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "check": "biome check . && tsc --noEmit && knip",
+    "fix": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "pnpm build && playwright test --config e2e/playwright.config.ts",
+    "size": "node scripts/size.ts",
+    "prepack": "pnpm build",
+    "prepare": "prisma generate --schema test/prisma/schema.prisma"
+  },
+  "peerDependencies": {
+    "drizzle-orm": ">=0.44",
+    "next": ">=16",
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-orm": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/parser": "^8.1.9",
+    "@babel/types": "^8.1.8",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "1.63.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "esbuild": "^0.28.2",
+    "knip": "^6.57.0",
+    "mysql2": "^3.27.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "postgres": "^4.3.0",
+    "prisma": "^7.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

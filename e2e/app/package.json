@@ -1,0 +1,9 @@
+{
+  "name": "e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "next": "*",
+    "react": "*"
+  }
+}

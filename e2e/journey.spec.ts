@@ -1,0 +1,142 @@
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { expect, type Page, test } from '@playwright/test'
+import { appFolder } from './modes.ts'
+
+const people = ['Hello Ada', 'Buy', 'Offer']
+
+function query(sql: string): Record<string, unknown>[] {
+  const db = new DatabaseSync(join(appFolder(test.info().project.name), 'data.db'), { timeout: 5_000 })
+  try {
+    return db.prepare(sql).all() as Record<string, unknown>[]
+  } finally {
+    db.close()
+  }
+}
+const enrolments = () => query('select test_id, variant, unit_key from ossia_enrolments')
+const goals = () => query('select goal from ossia_events').map(({ goal }) => goal)
+const tested = async (page: Page) => {
+  const text = await page.locator('main').innerText()
+  return people.map((label) => new RegExp(`${label} ([AB])`).exec(text)?.[1])
+}
+
+test.beforeEach(() => {
+  query('delete from ossia_enrolments')
+  query('delete from ossia_events')
+})
+
+test('someone sees one variant of each component, and keeps it', async ({ page }) => {
+  const problems: string[] = []
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
+  await page.goto('./')
+  const first = await tested(page)
+  expect(first.every((variant) => variant === 'A' || variant === 'B')).toBe(true)
+  await expect.poll(() => enrolments().length).toBe(3)
+
+  await page.reload()
+  expect(await tested(page)).toEqual(first)
+  await page.waitForTimeout(500)
+  const saved = Object.fromEntries(enrolments().map(({ test_id, variant }) => [test_id, variant]))
+  expect(saved).toEqual({ hero: first[0], buy: first[1], offer: first[2] })
+  expect(problems).toEqual([])
+})
+
+test('both variants are given out', async ({ browser }) => {
+  const seen = new Set<string | undefined>()
+  for (let i = 0; i < 20 && seen.size < 2; i++) {
+    const page = await browser.newPage()
+    await page.goto('./')
+    seen.add((await tested(page))[0])
+    await page.close()
+  }
+  expect(seen).toEqual(new Set(['A', 'B']))
+})
+
+test('a client component keeps its state', async ({ page }) => {
+  await page.goto('./')
+  await expect(async () => {
+    await page.getByRole('button', { name: /^Buy/ }).click()
+    await expect(page.getByRole('button', { name: /^Buy [AB] [1-9]/ })).toBeVisible({ timeout: 500 })
+  }).toPass()
+})
+
+test('a link that was only prefetched does not count, but following it does', async ({ page }) => {
+  await page.goto('./')
+  await expect.poll(() => enrolments().length).toBe(3)
+  await page.waitForTimeout(1_000)
+  expect(enrolments().map(({ test_id }) => test_id)).not.toContain('pricing-page')
+  expect(goals()).toEqual([])
+
+  await page.getByRole('link', { name: 'Pricing' }).click()
+  await expect(page.getByRole('heading')).toHaveText(/Pricing [AB]/)
+  await expect(page).toHaveTitle('Prices')
+  await expect.poll(() => enrolments().map(({ test_id }) => test_id)).toContain('pricing-page')
+  await expect.poll(goals).toEqual(['engaged'])
+})
+
+test('goals are recorded from the server and the browser', async ({ page }) => {
+  await page.goto('./')
+  await expect.poll(() => enrolments().length).toBe(3)
+  await page.getByRole('button', { name: 'Open the demo' }).click()
+  await expect.poll(goals).toEqual(['demo.opened'])
+  await page.goto('./signup')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect.poll(goals).toContain('signup')
+
+  await page.goto('./admin')
+  const hero = page.getByRole('region', { name: 'hero' })
+  await expect(hero.getByRole('row', { name: /^signup/ })).toContainText('100.00%')
+})
+
+test('opting out deletes everything and stops measuring', async ({ page }) => {
+  await page.goto('./')
+  await expect.poll(() => enrolments().length).toBe(3)
+  await page.goto('./signup')
+  await page.getByRole('button', { name: 'Do not measure me' }).click()
+  await expect.poll(() => enrolments().length).toBe(0)
+  await page.goto('./')
+  expect(await tested(page)).toEqual(['A', 'A', 'A'])
+  await page.waitForTimeout(500)
+  expect(enrolments()).toEqual([])
+})
+
+test('?variant=B works during development only, and records nothing', async ({ page }) => {
+  await page.goto('./?variant=B')
+  const variants = await tested(page)
+  if (test.info().project.name !== 'dev') {
+    await expect.poll(() => enrolments().length).toBe(3)
+    return
+  }
+  expect(variants).toEqual(['B', 'B', 'B'])
+  await page.waitForTimeout(500)
+  expect(enrolments()).toEqual([])
+})
+
+test('pages still work when the database does not', async ({ page }) => {
+  query('alter table ossia_enrolments rename to hidden')
+  try {
+    await page.goto('./')
+    expect((await tested(page)).every(Boolean)).toBe(true)
+  } finally {
+    query('alter table hidden rename to ossia_enrolments')
+  }
+  // The browser tries again after a second.
+  await expect.poll(() => enrolments().length, { timeout: 10_000 }).toBe(3)
+})
+
+test('the page that sets the cookie is not cached', async ({ request }) => {
+  const response = await request.get('./signup', { headers: { accept: 'text/html' } })
+  expect(response.headers()['set-cookie']).toMatch(/^ossia=[\w-]{36};.*HttpOnly/i)
+  expect(response.headers()['cache-control']).toContain('no-store')
+})
+
+test('the dashboard can stop a test', async ({ page }) => {
+  await page.goto('./')
+  await expect.poll(() => enrolments().length).toBe(3)
+  await page.goto('./admin')
+  const offer = page.getByRole('region', { name: 'offer' })
+  await offer.getByRole('button', { name: 'Stop measuring' }).click()
+  await expect(offer).toContainText('waiting for the last people')
+  await expect(offer.getByRole('button')).toHaveCount(0)
+  query("update ossia_tests set stopped_at = null where id = 'offer'")
+})

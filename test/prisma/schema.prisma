@@ -1,0 +1,12 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../node_modules/.ossia-prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Placeholder {
+  id Int @id
+}

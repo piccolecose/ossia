@@ -1,0 +1,380 @@
+import { createInterface } from 'node:readline/promises'
+import { type ParseArgsOptionsConfig, parseArgs } from 'node:util'
+import pkg from '../../package.json' with { type: 'json' }
+import { bold, count, dim, formatReport, list, percent } from '../core/format.ts'
+import { detectable } from '../core/stats.ts'
+import { promote, split } from '../generate/edit.ts'
+import { Problem } from '../generate/problem.ts'
+import { findRoot, generate, readProject, variantPaths } from '../generate/project.ts'
+import { watchProject } from '../generate/watch.ts'
+import type { Dialect } from '../server/database.ts'
+import { readReports } from '../server/reports.ts'
+import { createStore, type Store } from '../server/store.ts'
+import { connect } from './database.ts'
+import { runDoctor } from './doctor.ts'
+import { applyPlan, planInit } from './init.ts'
+import { drizzleSchema, prismaSchema, sqlSchema } from './schema.ts'
+import { readSetup } from './setup.ts'
+
+interface Result {
+  /** Printed with `--json`. */
+  data: unknown
+  text: string
+  /** Exit with an error even though the command itself worked. */
+  failed?: boolean
+}
+
+interface Input {
+  args: string[]
+  flags: Record<string, string | boolean | undefined>
+}
+
+interface Command {
+  usage: string
+  summary: string
+  options?: Record<string, Option>
+  run(input: Input): Promise<Result> | Result
+}
+
+interface Option {
+  type: 'string' | 'boolean'
+  help: string
+}
+
+const flag = (help: string): Option => ({ type: 'boolean', help })
+const value = (help: string): Option => ({ type: 'string', help })
+const database = value('Database address. Defaults to DATABASE_URL')
+
+const commands: Record<string, Command> = {
+  init: {
+    usage: 'init',
+    summary: 'Add ossia to this project',
+    options: {
+      yes: flag('Apply without asking'),
+      'dry-run': flag('Show the changes only'),
+      orm: value('drizzle, prisma or none'),
+      dialect: value('postgres, mysql or sqlite'),
+    },
+    async run({ flags }) {
+      const root = process.cwd()
+      const plan = planInit(root, {
+        orm: oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']),
+        dialect: oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']),
+      })
+      const summary = plan.files.map(({ path, action }) => `  ${action}  ${path}`).join('\n')
+      const changes =
+        plan.files.length > 0 ? `${bold('Changes')}\n${summary}` : 'Every file is already in place.'
+      const applied =
+        plan.files.length > 0 && !flags['dry-run'] && (flags.yes === true || (await confirm(changes)))
+      if (applied) applyPlan(root, plan)
+      const text = [
+        ...(applied || flags['dry-run'] || plan.files.length === 0 ? [changes] : ['Nothing was changed.']),
+        ...plan.manual.map(({ title, code }) => `${bold(`Do this yourself: ${title}`)}\n${indent(code)}`),
+        `${bold('Next')}\n${indent(plan.next.join('\n'))}`,
+      ].join('\n\n')
+      return { data: { applied, ...plan }, text }
+    },
+  },
+
+  split: {
+    usage: 'split <file>',
+    summary: 'Start testing a component',
+    options: {
+      goal: value('What you want more of, such as signup.completed'),
+      id: value('Name for the test. Defaults to one based on the file'),
+      unit: value('visitor (default) or account'),
+      days: value('How long to take on new people. Defaults to 28'),
+      window: value('Days each person has to reach the goal. Defaults to 7'),
+    },
+    run({ args, flags }) {
+      const text = (name: string) => (typeof flags[name] === 'string' ? { [name]: flags[name] } : {})
+      const number = (name: string) =>
+        typeof flags[name] === 'string' ? { [name]: Number(flags[name]) } : {}
+      const result = split(findRoot(process.cwd()), required(args[0], 'a component file'), {
+        ...text('goal'),
+        ...text('id'),
+        ...text('unit'),
+        ...number('days'),
+        ...number('window'),
+      })
+      const lines = [`Testing ${bold(result.id)}. Now edit ${bold(result.B)}.`]
+      if (result.declaredGoal) {
+        lines.push(
+          `Added the goal ${result.declaredGoal}. Record it on the server with track('${result.declaredGoal}').`,
+        )
+      }
+      return { data: result, text: lines.join('\n') }
+    },
+  },
+
+  generate: {
+    usage: 'generate',
+    summary: 'Update generated files after changing variants by hand',
+    options: { watch: flag('Keep running'), force: flag('Overwrite generated files that were edited') },
+    async run({ flags }) {
+      const root = findRoot(process.cwd())
+      if (flags.watch) {
+        watchProject(root, (message) => console.log(message))
+        await new Promise(() => {})
+      }
+      const { changed, problems } = generate(root, { write: true, force: flags.force === true })
+      const text = changed.length > 0 ? `Updated ${changed.join(', ')}` : 'Everything is up to date.'
+      return outcome({ changed, problems }, problems.length > 0 && changed.length === 0 ? '' : text)
+    },
+  },
+
+  check: {
+    usage: 'check',
+    summary: 'Fail if generated files are out of date, for CI',
+    run() {
+      const { changed, problems } = generate(findRoot(process.cwd()), { write: false })
+      const stale = changed.map((file) => new Problem(`${file} is out of date`, 'Run `npx ossia generate`.'))
+      const all = [...problems, ...stale]
+      return outcome({ changed, problems: all }, all.length === 0 ? 'Everything is up to date.' : '')
+    },
+  },
+
+  list: {
+    usage: 'list',
+    summary: 'Show the tests in this project',
+    run() {
+      const { tests, suffixes } = readProject(findRoot(process.cwd()))
+      if (tests.length === 0)
+        return { data: [], text: 'No tests yet. Start one with `npx ossia split <file>`.' }
+      const rows = tests.map(({ id, version, goal, unit, file }) => [id, `v${version}`, goal, unit, file])
+      return {
+        data: tests.map((test) => ({ ...test, variants: variantPaths(test.file, suffixes) })),
+        text: columns([['Test', '', 'Goal', 'Unit', 'File'], ...rows]),
+      }
+    },
+  },
+
+  report: {
+    usage: 'report [test]',
+    summary: 'Show results',
+    options: { version: value('An earlier version of the test'), database },
+    run: ({ args, flags }) =>
+      withStore(flags, async (store, root) => {
+        const version = typeof flags.version === 'string' ? Number(flags.version) : undefined
+        const reports = await readReports(store, readProject(root), { id: args[0], version })
+        if (args[0] && reports.length === 0) {
+          throw new Problem(`${args[0]} has no results yet`, 'They appear once someone has seen it.')
+        }
+        const text = reports.map(formatReport).join(`\n\n${dim('─'.repeat(40))}\n\n`)
+        return { data: args[0] ? reports[0] : reports, text: text || 'No results yet.' }
+      }),
+  },
+
+  stop: {
+    usage: 'stop <test>',
+    summary: 'Stop taking new people into a test',
+    options: { database },
+    run: ({ args, flags }) =>
+      withStore(flags, async (store) => {
+        const id = required(args[0], 'a test')
+        const [run] = await store.readRuns('where id = ?', [id])
+        if (!run) throw new Problem(`${id} has not started`, 'Run `npx ossia report` to see running tests.')
+        await store.stopRun(run, Date.now())
+        const text = `Stopped measuring ${id}. Visitors still see both variants until you promote one.`
+        return { data: { stopped: id }, text }
+      }),
+  },
+
+  promote: {
+    usage: 'promote <test> <A|B>',
+    summary: 'Keep one variant and end the test',
+    options: { 'dry-run': flag('Show the changes only'), 'no-check': flag('Skip type checking') },
+    run({ args, flags }) {
+      const [id, variant] = [required(args[0], 'a test'), args[1]?.toUpperCase()]
+      if (variant !== 'A' && variant !== 'B')
+        throw new Problem('Choose a variant', `Run \`npx ossia promote ${id} B\`.`)
+      const dryRun = flags['dry-run'] === true
+      const result = promote(findRoot(process.cwd()), id, variant, { dryRun, check: !flags['no-check'] })
+      const [will, remove] = dryRun ? ['would now be', 'Would remove'] : ['is now', 'Removed']
+      return {
+        data: result,
+        text: `${result.file} ${will} variant ${variant}. ${remove} ${result.removed.join(' and ')}.`,
+      }
+    },
+  },
+
+  plan: {
+    usage: 'plan',
+    summary: 'See how small a change your traffic can detect',
+    options: {
+      people: value('People who will see the test in total'),
+      rate: value('Share who reach the goal today, such as 4.2%'),
+    },
+    run({ flags }) {
+      const people = Number(String(flags.people ?? '').replaceAll(',', ''))
+      const rate = Number.parseFloat(String(flags.rate ?? '')) / 100
+      if (!(people >= 20) || !(rate > 0 && rate < 1)) {
+        throw new Problem('Both numbers are needed', 'Try `npx ossia plan --people 3000 --rate 4.2%`.')
+      }
+      const change = detectable(rate, people)
+      const earlier = [0.2, 0.5].filter((other) => other > rate * 1.5)
+      const relative = (base: number) => `${Math.round((detectable(base, people) / base) * 100)}%`
+      const lines = [
+        `With ${count(people)} people and a rate of ${percent(rate)}, you would probably spot B reaching ${percent(rate + change)}.`,
+        `That is a ${relative(rate)} improvement. Smaller ones may still show, with less certainty.`,
+        ...(earlier.length > 0 ? ['', 'A goal that more people reach would show smaller improvements:'] : []),
+        ...earlier.map((other) => `  at ${percent(other)}, an improvement of ${relative(other)}`),
+      ]
+      return { data: { people, rate, detectable: change }, text: lines.join('\n') }
+    },
+  },
+
+  schema: {
+    usage: 'schema',
+    summary: 'Print the database tables',
+    options: { orm: value('drizzle, prisma or none'), dialect: value('postgres, mysql or sqlite') },
+    run({ flags }) {
+      const setup = readSetup(process.cwd())
+      const orm = oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']) ?? setup.orm
+      const dialect = oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']) ?? setup.dialect
+      const text = { drizzle: drizzleSchema, prisma: prismaSchema, none: joinSql }[orm](dialect)
+      return { data: { orm, dialect, schema: text }, text }
+    },
+  },
+
+  prune: {
+    usage: 'prune',
+    summary: 'Finish tests that are over and delete individual rows',
+    options: { database },
+    run: ({ flags }) =>
+      withStore(flags, async (store) => {
+        const result = await store.prune(Date.now())
+        const text =
+          result.finished.length > 0 ? `Finished ${result.finished.join(', ')}.` : 'Nothing to finish.'
+        return { data: result, text }
+      }),
+  },
+
+  doctor: {
+    usage: 'doctor',
+    summary: 'Check the setup',
+    options: { database },
+    async run({ flags }) {
+      const checks = await runDoctor(findRoot(process.cwd()), text(flags.database))
+      const lines = checks.map(({ name, ok, fix }) => `${ok ? '✓' : '✗'} ${name}${fix ? `\n  ${fix}` : ''}`)
+      return { data: checks, text: lines.join('\n'), failed: checks.some((check) => !check.ok) }
+    },
+  },
+}
+
+const joinSql = (dialect: Dialect) => `${sqlSchema(dialect).join(';\n\n')};`
+const text = (flag: string | boolean | undefined) => (typeof flag === 'string' ? flag : undefined)
+const indent = (block: string) => block.replaceAll(/^(?=.)/gm, '  ')
+
+function columns(rows: string[][]): string {
+  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? '').length))) ?? []
+  return rows
+    .map((row) =>
+      row
+        .map((cell, i) => cell.padEnd(widths[i] ?? 0))
+        .join('  ')
+        .trimEnd(),
+    )
+    .join('\n')
+}
+
+function required(argument: string | undefined, what: string): string {
+  if (argument) return argument
+  throw new Problem(`Expected ${what}`, 'Add `--help` to see how to use this command.')
+}
+
+function oneOf<T extends string>(
+  name: string,
+  given: string | boolean | undefined,
+  allowed: T[],
+): T | undefined {
+  if (given === undefined) return undefined
+  const match = allowed.find((each) => each === given)
+  if (match) return match
+  throw new Problem(`--${name} cannot be ${given}`, `Use ${allowed.join(', ')}.`)
+}
+
+function outcome({ changed, problems }: { changed: string[]; problems: Problem[] }, done: string): Result {
+  return {
+    data: { changed, problems: problems.map(({ message, fix }) => ({ message, fix })) },
+    text: [done, ...problems.map(({ message, fix }) => `✗ ${message}\n  ${fix}`)].filter(Boolean).join('\n'),
+    failed: problems.length > 0,
+  }
+}
+
+async function withStore(flags: Input['flags'], use: (store: Store, root: string) => Promise<Result>) {
+  const root = findRoot(process.cwd())
+  const connection = await connect(root, text(flags.database))
+  try {
+    return await use(createStore(connection.database), root)
+  } finally {
+    await connection.close()
+  }
+}
+
+async function confirm(changes: string): Promise<boolean> {
+  if (!process.stdin.isTTY)
+    throw new Problem('Cannot ask before making changes', 'Pass `--yes` or `--dry-run`.')
+  console.log(`${changes}\n`)
+  const terminal = createInterface({ input: process.stdin, output: process.stdout })
+  const answer = await terminal.question('Make these changes? [Y/n] ')
+  terminal.close()
+  return !/^n/i.test(answer.trim())
+}
+
+function help(): string {
+  const rows = Object.values(commands).map(({ usage, summary }) => [`  ${usage}`, summary])
+  return [
+    `${bold('ossia')} ${dim(pkg.version)}  ${pkg.description}`,
+    `${bold('Commands')}\n${list(rows)}`,
+    `Add ${bold('--help')} to a command for its options, or ${bold('--json')} for output that programs can read.`,
+    'https://github.com/piccolecose/splitkit',
+  ].join('\n\n')
+}
+
+function commandHelp({ usage, summary, options = {} }: Command): string {
+  const rows = Object.entries({ ...options, json: flag('Print JSON') }).map(([name, option]) => [
+    `  --${name}${option.type === 'string' ? ' <value>' : ''}`,
+    option.help,
+  ])
+  return `${summary}\n\n${bold('Usage')}\n  ossia ${usage}\n\n${bold('Options')}\n${list(rows)}`
+}
+
+async function main(argv: string[]): Promise<Result> {
+  const [name, ...rest] = argv
+  if (name === '--version' || name === '-v') return { data: pkg.version, text: pkg.version }
+  if (!name || name === '--help' || name === '-h' || name === 'help')
+    return { data: Object.keys(commands), text: help() }
+  const command = Object.hasOwn(commands, name) ? commands[name] : undefined
+  if (!command) throw new Problem(`There is no command called ${name}`, 'Run `npx ossia` to see them all.')
+
+  const options: ParseArgsOptionsConfig = { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } }
+  for (const [option, { type }] of Object.entries(command.options ?? {})) options[option] = { type }
+  if (options.yes) options.yes = { type: 'boolean', short: 'y' }
+  const { values, positionals } = parse(rest, options)
+  if (values.help) return { data: command, text: commandHelp(command) }
+  return command.run({ args: positionals, flags: values as Input['flags'] })
+}
+
+function parse(args: string[], options: ParseArgsOptionsConfig) {
+  try {
+    return parseArgs({ args, options, allowPositionals: true })
+  } catch (error) {
+    throw new Problem((error as Error).message, 'Add `--help` to see the options.')
+  }
+}
+
+const argv = process.argv.slice(2)
+const json = argv.includes('--json')
+try {
+  const { data, text, failed } = await main(argv)
+  console.log(json ? JSON.stringify(data, null, 2) : text)
+  process.exitCode = failed ? 1 : 0
+} catch (error) {
+  const { message, fix } =
+    error instanceof Problem ? error : { message: (error as Error).message, fix: undefined }
+  if (json) console.log(JSON.stringify({ error: message, fix }, null, 2))
+  else console.error(`✗ ${message}${fix ? `\n  ${fix}` : ''}`)
+  if (!(error instanceof Problem) && process.env.OSSIA_DEBUG) console.error(error)
+  process.exitCode = 1
+}

@@ -1,0 +1,66 @@
+import { Problem } from '../generate/problem.ts'
+import { generate, read } from '../generate/project.ts'
+import { type Connection, connect } from './database.ts'
+import { tableNames } from './schema.ts'
+import { readSetup } from './setup.ts'
+
+export interface Check {
+  name: string
+  ok: boolean
+  /** What to do about it. */
+  fix?: string
+}
+
+/** Check that everything ossia relies on is in place. */
+export async function runDoctor(root: string, url?: string): Promise<Check[]> {
+  const setup = readSetup(root)
+  const contains = (file: string | undefined, text: string) =>
+    (file && read(root, file)?.includes(text)) || false
+  const check = (name: string, ok: boolean, fix: string): Check => (ok ? { name, ok } : { name, ok, fix })
+  const major = Number.parseInt(setup.nextVersion ?? '0', 10)
+
+  return [
+    check('Next.js 16 or later', major >= 16, 'Run `npx @next/codemod upgrade`.'),
+    checkFiles(root),
+    check('Server file calls createOssia', setup.server !== undefined, 'Run `npx ossia init`.'),
+    check('Events route', contains(setup.route, '.handler'), 'Run `npx ossia init`.'),
+    check(
+      'proxy.ts uses ossiaProxy',
+      contains(setup.proxy, 'ossiaProxy'),
+      'Run `npx ossia init` to see how.',
+    ),
+    check('Next.js config uses withOssia', contains(setup.nextConfig, 'withOssia'), 'Run `npx ossia init`.'),
+    await checkDatabase(root, url),
+  ]
+}
+
+function checkFiles(root: string): Check {
+  const name = 'Tests and generated files'
+  try {
+    const { changed, problems } = generate(root, { write: false })
+    const [problem] = problems
+    if (problem) return { name, ok: false, fix: `${problem.message}. ${problem.fix}` }
+    if (changed.length > 0) return { name, ok: false, fix: 'Run `npx ossia generate`.' }
+    return { name, ok: true }
+  } catch (error) {
+    return { name, ok: false, fix: explain(error) }
+  }
+}
+
+async function checkDatabase(root: string, url?: string): Promise<Check> {
+  const name = 'Database tables'
+  let connection: Connection | undefined
+  try {
+    connection = await connect(root, url)
+    for (const table of tableNames) await connection.database.query(`select * from ${table} where 1 = 0`, [])
+    return { name, ok: true }
+  } catch (error) {
+    const missing = /exist|no such table/i.test(String(error))
+    return { name, ok: false, fix: missing ? 'Run your migrations to add the ossia tables.' : explain(error) }
+  } finally {
+    await connection?.close()
+  }
+}
+
+const explain = (error: unknown) =>
+  error instanceof Problem ? `${error.message}. ${error.fix}` : (error as Error).message || String(error)
