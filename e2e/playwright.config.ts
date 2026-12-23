@@ -15,7 +15,7 @@ export default defineConfig({
     command: `node serve.ts ${mode}`,
     url: url(mode),
     timeout: 180_000,
-    stderr: 'ignore',
+    stderr: 'pipe',
     gracefulShutdown: { signal: 'SIGTERM', timeout: 2_000 },
   })),
 })

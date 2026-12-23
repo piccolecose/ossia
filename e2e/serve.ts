@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { appFolder, type Mode, modes } from './modes.ts'
@@ -16,11 +16,9 @@ const ossia = (...args: string[]) => run('node', 'node_modules/ossia/dist/cli.js
 rmSync(cwd, { recursive: true, force: true })
 cpSync(join(import.meta.dirname, 'app'), cwd, { recursive: true })
 mkdirSync(join(cwd, 'node_modules/ossia'), { recursive: true })
-const tarball = execFileSync('npm', ['pack', '../../..', '--ignore-scripts', '--silent'], {
-  cwd,
-  encoding: 'utf8',
-})
-run('tar', '-xzf', tarball.trim(), '-C', 'node_modules/ossia', '--strip-components=1')
+run('npm', 'pack', '../../..', '--ignore-scripts')
+const tarball = readdirSync(cwd).find((file) => file.endsWith('.tgz')) ?? ''
+run('tar', '-xzf', tarball, '-C', 'node_modules/ossia', '--strip-components=1')
 
 // Set up
 ossia('init', '--yes', '--dialect', 'sqlite')
