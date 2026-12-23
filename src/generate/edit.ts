@@ -1,9 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, isAbsolute, join, relative, resolve } from 'node:path'
-import type { TestConfig, Variant } from '../core/config.ts'
+import { isName, NAME_RULE, type TestConfig, type Variant } from '../core/config.ts'
 import { Problem } from './problem.ts'
 import {
+  addTest,
   generate,
   listComponents,
   newId,
@@ -35,6 +36,12 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
     )
   }
 
+  for (const [option, value] of Object.entries({ id, goal: settings.goal })) {
+    if (value !== undefined && !isName(value)) {
+      throw new Problem(`--${option} cannot be "${value}"`, `Use ${NAME_RULE}.`)
+    }
+  }
+
   const config = readConfig(root)
   const { suffixes, goals } = readProject(root)
   const paths = variantPaths(file, suffixes)
@@ -45,9 +52,13 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
   if (config.tests?.[testId]) {
     throw new Problem(`There is already a test called ${testId}`, 'Choose another ID with `--id`.')
   }
-  const declared = settings.goal !== undefined && !goals.has(settings.goal)
-  if (settings.goal && declared) config.goals = { ...config.goals, [settings.goal]: 'server' }
-  config.tests = { ...config.tests, [testId]: { file, ...settings } }
+  const { goal } = settings
+  const newGoal =
+    goal === undefined || goals.has(goal)
+      ? undefined
+      : { name: goal, source: source.includes(`data-goal="${goal}"`) ? 'browser' : 'server' }
+  if (newGoal) config.goals = { ...config.goals, [newGoal.name]: newGoal.source }
+  addTest(config, testId, { file, ...settings })
 
   transaction(root, ['ossia.json', file, paths.A, paths.B], () => {
     writeConfig(root, config)
@@ -57,7 +68,7 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
     const [problem] = generate(root, { write: true }).problems
     if (problem) throw problem
   })
-  return { id: testId, file, ...paths, declaredGoal: declared ? settings.goal : undefined }
+  return { id: testId, file, ...paths, newGoal }
 }
 
 export interface PromoteOptions {
@@ -90,6 +101,7 @@ export function promote(root: string, id: string, variant: Variant, options: Pro
     writeFileSync(join(root, test.file), winner)
     for (const file of files) rmSync(join(root, file), { force: true })
     delete config.tests?.[id]
+    config.finished = { ...config.finished, [id]: { version: test.version, kept: variant } }
     writeConfig(root, config)
     if (options.check) typeCheck(root)
   })

@@ -32,6 +32,17 @@
       "maxItems": 2,
       "uniqueItems": true
     },
+    "finished": {
+      "type": "object",
+      "description": "Written by `ossia promote`, so that testing the same component again starts a new version.",
+      "propertyNames": { "$ref": "#/definitions/name" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "kept"],
+        "properties": { "version": { "type": "integer", "minimum": 1 }, "kept": { "enum": ["A", "B"] } }
+      }
+    },
     "tests": {
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/name" },

@@ -12,7 +12,7 @@ Choose the earliest goal the change could affect. More people reach it, so you g
 
 ## `engaged`
 
-The browser records this when someone goes from the page with the tested component to another page on your site. It is the default goal, and the opposite of a bounce.
+The browser records this when someone goes from a page with a tested component to another page on your site. It is the default goal, and the opposite of a bounce.
 
 ## From the server
 
@@ -26,7 +26,7 @@ Goal names are typed, so a misspelling is a type error.
 
 ## From a click
 
-Declare the goal as `"browser"`, and add `<OssiaGoals />` to your root layout once:
+Declare the goal as `"browser"` in `ossia.json`, and add `<OssiaGoals />` to your root layout once. `split --goal` declares it for you if the component already has the `data-goal`.
 
 ```tsx
 import { OssiaGoals } from 'ossia/goals'

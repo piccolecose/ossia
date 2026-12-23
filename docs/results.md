@@ -14,7 +14,7 @@ Expected loss      under 0.01 points if you choose B
 Suggested          B
 ```
 
-- **Difference** is B's rate minus A's. The interval shows how far off that could reasonably be. If it includes zero, there may be no difference.
+- **Difference** is B's rate minus A's. The interval shows how far off that could reasonably be. If it includes zero, there may be no difference, even when the odds favour one side.
 - **Odds B is better** is how likely it is that B's real rate is higher. 50% means there's nothing between them.
 - **Expected loss** is the price of being wrong: how much you would lose on average by choosing the leader, allowing for the chance that it's really worse.
 - **Suggested** appears when a test has finished, has no warnings, and the odds are at least 95% either way. You can change that with [`confidence`](configuration.md).
@@ -27,7 +27,7 @@ You still have an answer. If the expected loss is small, neither choice will hur
 
 A test takes on new people for 28 days, then waits 7 more so that the last of them have time to reach the goal. Early numbers jump around, and stopping when one looks good will often pick the wrong variant. That is why ossia waits for the end before suggesting anything.
 
-To end one early, run `npx ossia stop hero`. The report will say that it was stopped.
+To end one early, run `npx ossia stop hero`. The report will say that it was stopped. After you promote a variant, the report says which one you kept.
 
 ## How much traffic you need
 

@@ -21,7 +21,7 @@ npx drizzle-kit generate && npx drizzle-kit migrate
 npx ossia split src/components/Hero.tsx --goal signup
 ```
 
-`init` finds your database setup, shows you every change, and asks before making it. The third command creates three tables. It's for Drizzle, and `init` prints the right one for [Prisma or plain SQL](docs/databases.md).
+`init` finds your database setup, lists the files it will change, and asks before touching them. The third command creates three tables. It's for Drizzle, and `init` prints the right one for [Prisma or plain SQL](docs/databases.md).
 
 Now edit `Hero_B.tsx`, and record the goal where it happens:
 
@@ -65,7 +65,7 @@ Add `--json` to any of them for output that programs can read.
 
 ## Why ossia?
 
-- **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one file and no trace.
+- **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
 - **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
 - **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
 - **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows when a test finishes. [Read about privacy](docs/privacy.md).
@@ -77,7 +77,7 @@ Try something else if you need more than two variants, visual editing or targeti
 The package includes its own documentation in `node_modules/ossia/docs`, and a skill you can copy into your project:
 
 ```sh
-cp -r node_modules/ossia/skills/ossia .claude/skills/
+mkdir -p .claude/skills && cp -r node_modules/ossia/skills/ossia .claude/skills/
 ```
 
 ## Contributing

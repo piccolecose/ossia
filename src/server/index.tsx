@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
-import { type ReactNode, Suspense } from 'react'
+import type { ReactNode } from 'react'
 import { ChoicesProvider } from '../browser/context.tsx'
 import { assign, unitKey } from '../core/assign.ts'
 import { type Config, type ENGAGED, parseConfig, type Test } from '../core/config.ts'
@@ -156,26 +156,27 @@ export function createOssia<const C extends Config>({
     authorize: may,
 
     /** Needed only on pages where a client component imports a tested component. */
-    async Provider({ children }: { children: ReactNode }) {
+    Provider({ children }: { children: ReactNode }) {
       const load = async () => {
         const identity = await requestIdentity()
-        const tests = Object.fromEntries(project.tests.map((test) => [test.id, choose(test, identity)]))
-        return <ChoicesProvider value={{ at: Date.now(), tests }}>{children}</ChoicesProvider>
+        return Object.fromEntries(project.tests.map((test) => [test.id, choose(test, identity)]))
       }
-      if (!process.env.OSSIA_SUSPENSE) return load()
-      const Loaded = load
-      return (
-        <Suspense>
-          <Loaded />
-        </Suspense>
-      )
+      // Passed on unresolved, so that only the tested components wait for it.
+      return <ChoicesProvider value={load()}>{children}</ChoicesProvider>
     },
   }
 
   const handler = createHandler({
     enrol: (identity, event) => withTimeout(enrol(identity, event)),
-    goal: (identity, goal) =>
-      project.goals.get(goal) === 'browser' ? record(identity, goal) : Promise.resolve(null),
+    async goal(identity, goal) {
+      if (project.goals.get(goal) === 'browser') return record(identity, goal)
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn(
+          `[ossia] A click on data-goal="${goal}" was ignored. Declare it as "browser" in ossia.json.`,
+        )
+      }
+      return null
+    },
     stop: ossia.stop,
     may,
     onError,

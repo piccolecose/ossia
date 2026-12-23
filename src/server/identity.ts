@@ -10,9 +10,15 @@ export interface Identity {
   account?: string
   /** Variant chosen by hand during development. */
   force?: Variant
+  /** When the proxy saw the request. Next.js does not allow components to read the clock themselves. */
+  at?: number
 }
 
-export const encode = (identity: Identity) => new URLSearchParams({ ...identity }).toString()
+export function encode({ at, ...identity }: Identity): string {
+  const params = new URLSearchParams({ ...identity })
+  if (at) params.set('at', String(at))
+  return params.toString()
+}
 
 /** Returns null if the proxy did not run for this request. */
 export function decode(header: string | null): Identity | null {
@@ -23,19 +29,20 @@ export function decode(header: string | null): Identity | null {
     visitor: params.get('visitor') ?? undefined,
     account: params.get('account') ?? undefined,
     force: force === 'A' || force === 'B' ? force : undefined,
+    at: Number(params.get('at')) || undefined,
   }
 }
 
 export interface Choice {
   variant: Variant
-  /** False when nothing should be recorded. */
-  enrol: boolean
+  /** When they were shown it, or null if nothing should be recorded. */
+  at: number | null
 }
 
 export type Assignable = Pick<Test, 'id' | 'version' | 'unit'>
 
 export function choose(test: Assignable, identity: Identity | null): Choice {
-  if (identity?.force) return { variant: identity.force, enrol: false }
+  if (identity?.force) return { variant: identity.force, at: null }
   const key = identity?.[test.unit]
-  return key ? { variant: assign(test, key), enrol: true } : { variant: 'A', enrol: false }
+  return key ? { variant: assign(test, key), at: identity.at ?? null } : { variant: 'A', at: null }
 }

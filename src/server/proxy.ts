@@ -54,7 +54,7 @@ async function identify(
   if (process.env.OSSIA_OFF || cookie === OPTED_OUT || isCrawler(request)) return { identity: {} }
   if (options.consent && !(await attempt(options.consent, request))) return { identity: {} }
 
-  const identity: Identity = {}
+  const identity: Identity = { at: Date.now() }
   const account = units.account && (await attempt(options.account, request))
   if (account) identity.account = unitKey('account', account)
   if (!units.visitor) return { identity }
@@ -63,7 +63,7 @@ async function identify(
   const newVisitor = known || !isPageLoad(request) ? undefined : crypto.randomUUID()
   const visitor = known ?? newVisitor
   if (visitor) identity.visitor = unitKey('visitor', visitor)
-  return { identity, newVisitor }
+  return { identity: account || visitor ? identity : {}, newVisitor }
 }
 
 /** A failing lookup costs a measurement, never the page. */

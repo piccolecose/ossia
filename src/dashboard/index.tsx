@@ -20,7 +20,11 @@ export function Dashboard({ ossia }: { ossia: Source }) {
 async function Results({ ossia }: { ossia: Source }) {
   await connection() // Never build this page ahead of time.
   if (!(await ossia.authorize())) return <p>You do not have access to test results.</p>
-  const reports = await ossia.reports()
+  const reports = await ossia.reports().catch((error: unknown) => {
+    console.error('[ossia]', error)
+    return null
+  })
+  if (!reports) return <p>The results could not be read from the database. The server log says why.</p>
   return (
     <div className="ossia">
       <style>{css}</style>
@@ -43,7 +47,7 @@ function Test({ report }: { report: Report }) {
           {report.id} <small>v{report.version}</small>
         </h2>
         <p>{describeStatus(report)}</p>
-        {report.status === 'running' && <StopButton id={report.id} />}
+        {report.status === 'running' && !report.kept && <StopButton id={report.id} />}
       </header>
       {report.warnings.map((warning) => (
         <p key={warning} role="note">

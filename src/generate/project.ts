@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import { type Config, type Project, parseConfig, type Test } from '../core/config.ts'
+import { type Config, type Project, parseConfig, type Test, type TestConfig } from '../core/config.ts'
 import { Problem } from './problem.ts'
 import { renderWrapper, wrapperState } from './wrapper.ts'
 
@@ -65,8 +65,7 @@ export function generate(root: string, options: { write: boolean; force?: boolea
     (file) => !known.tests.some((test) => test.file === file),
   )
   if (added.length > 0) {
-    config.tests ??= {}
-    for (const file of added) config.tests[newId(file, config)] = { file }
+    for (const file of added) addTest(config, newId(file, config), { file })
     outcome.changed.push(CONFIG)
     if (options.write) writeConfig(root, config)
   }
@@ -171,6 +170,12 @@ export function newId(file: string, config: Config): string {
   const longer = kebab(`${folder ?? 'app'}-${id}`)
   if (!config.tests[longer]) return longer
   throw new Problem(`There is already a test called ${longer}`, 'Choose another ID with `--id`.')
+}
+
+/** Add a test, moving on to the next version if one with this name has finished. */
+export function addTest(config: Config, id: string, test: TestConfig) {
+  const last = config.finished?.[id]?.version
+  config.tests = { ...config.tests, [id]: last ? { ...test, version: last + 1 } : test }
 }
 
 const kebab = (text: string) =>

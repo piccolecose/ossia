@@ -18,11 +18,12 @@ Without the provider, everyone sees A. ossia warns you about this during develop
 
 ## Pages
 
-`metadata`, `generateMetadata` and settings such as `maxDuration` come from A, so title and description are the same in both variants.
+`metadata`, `generateMetadata` and settings such as `maxDuration` come from A, so title and description are the same in both variants. If you promote B, the page takes B's.
 
 ## Things to know
 
-- **Pages with a test are rendered on request.** ossia reads the request to choose a variant. With `<ossia.Provider>` in the root layout, that applies to every page, so put it around the smallest part that needs it. With Cache Components, only the tested component waits for the request.
+- **Pages with a test are rendered on request**, because ossia reads the request to choose a variant. With `<ossia.Provider>` in the root layout, that means every page, so put it around the smallest part that needs it.
+- **With Cache Components, only the tested component waits.** The rest of the page is still prerendered, and the variant arrives just after it. To stop content below from moving, give the component's container a minimum height.
 - **A tested component can't go inside `'use cache'`.** Cached output is shared, so it can't differ between visitors.
 - **Variants aren't secret.** For Client Components, the browser may download both.
 - **Other exports come from A.** If a component's file also exports a context or a helper that holds state, move it to a separate file, so that both variants share it.

@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises'
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util'
 import pkg from '../../package.json' with { type: 'json' }
 import { bold, count, dim, formatReport, list, percent } from '../core/format.ts'
+import { closesAt } from '../core/report.ts'
 import { detectable } from '../core/stats.ts'
 import { promote, split } from '../generate/edit.ts'
 import { Problem } from '../generate/problem.ts'
@@ -98,9 +99,12 @@ const commands: Record<string, Command> = {
         ...number('window'),
       })
       const lines = [`Testing ${bold(result.id)}. Now edit ${bold(result.B)}.`]
-      if (result.declaredGoal) {
+      if (result.newGoal) {
+        const { name, source } = result.newGoal
         lines.push(
-          `Added the goal ${result.declaredGoal}. Record it on the server with track('${result.declaredGoal}').`,
+          source === 'browser'
+            ? `Added the goal ${name}, recorded by clicks on data-goal="${name}".`
+            : `Added the goal ${name}. Record it on the server with track('${name}').`,
         )
       }
       return { data: result, text: lines.join('\n') }
@@ -156,7 +160,11 @@ const commands: Record<string, Command> = {
     run: ({ args, flags }) =>
       withStore(flags, async (store, root) => {
         const version = typeof flags.version === 'string' ? Number(flags.version) : undefined
-        const reports = await readReports(store, readProject(root), { id: args[0], version })
+        const project = readProject(root)
+        const reports = await readReports(store, project, { id: args[0], version })
+        if (args[0] && !project.tests.some((test) => test.id === args[0]) && reports.length === 0) {
+          throw new Problem(`There is no test called ${args[0]}`, 'Run `npx ossia list` to see them.')
+        }
         if (args[0] && reports.length === 0) {
           throw new Problem(`${args[0]} has no results yet`, 'They appear once someone has seen it.')
         }
@@ -174,6 +182,9 @@ const commands: Record<string, Command> = {
         const id = required(args[0], 'a test')
         const [run] = await store.readRuns('where id = ?', [id])
         if (!run) throw new Problem(`${id} has not started`, 'Run `npx ossia report` to see running tests.')
+        if (Date.now() >= closesAt(run)) {
+          return { data: { stopped: id }, text: `${id} had already stopped taking new people.` }
+        }
         await store.stopRun(run, Date.now())
         const text = `Stopped measuring ${id}. Visitors still see both variants until you promote one.`
         return { data: { stopped: id }, text }

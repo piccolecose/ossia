@@ -15,7 +15,7 @@ Add ossia to a project. Safe to run again.
 
 ## `split <file>`
 
-Start testing a component. If the goal is new, it's added to `ossia.json` as a server goal.
+Start testing a component. A new goal is added to `ossia.json`: as a browser goal if the component has a matching `data-goal`, or else as a server goal.
 
 | Option | Meaning |
 | --- | --- |

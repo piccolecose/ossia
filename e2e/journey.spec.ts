@@ -16,7 +16,9 @@ function query(sql: string): Record<string, unknown>[] {
 const enrolments = () => query('select test_id, variant, unit_key from ossia_enrolments')
 const goals = () => query('select goal from ossia_events').map(({ goal }) => goal)
 const tested = async (page: Page) => {
-  const text = await page.locator('main').innerText()
+  const main = page.locator('main')
+  for (const label of people) await expect(main).toContainText(new RegExp(`${label} [AB]`))
+  const text = await main.innerText()
   return people.map((label) => new RegExp(`${label} ([AB])`).exec(text)?.[1])
 }
 
@@ -30,7 +32,6 @@ test('someone sees one variant of each component, and keeps it', async ({ page }
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
   await page.goto('./')
   const first = await tested(page)
-  expect(first.every((variant) => variant === 'A' || variant === 'B')).toBe(true)
   await expect.poll(() => enrolments().length).toBe(3)
 
   await page.reload()
@@ -50,6 +51,13 @@ test('both variants are given out', async ({ browser }) => {
     await page.close()
   }
   expect(seen).toEqual(new Set(['A', 'B']))
+})
+
+test('the rest of the page does not wait for the test', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: 'Open the demo' })).toBeVisible()
+  await page.close()
 })
 
 test('a client component keeps its state', async ({ page }) => {
@@ -116,7 +124,7 @@ test('pages still work when the database does not', async ({ page }) => {
   query('alter table ossia_enrolments rename to hidden')
   try {
     await page.goto('./')
-    expect((await tested(page)).every(Boolean)).toBe(true)
+    await tested(page)
   } finally {
     query('alter table hidden rename to ossia_enrolments')
   }

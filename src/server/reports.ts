@@ -18,7 +18,9 @@ export async function readReports(
   const now = Date.now()
   return Promise.all(
     [...latest.values()].map(async (run) => {
-      const report = buildReport(run, await store.count(run), project.confidence, now)
+      const last = project.finished.get(run.id)
+      const kept = last?.version === run.version ? last.kept : null
+      const report = buildReport(run, await store.count(run), project.confidence, now, kept)
       const test = project.tests.find((each) => each.id === run.id && each.version === run.version)
       const settings = ['goal', 'unit', 'days', 'window'] as const
       const changed = test ? settings.filter((name) => test[name] !== run[name]) : []

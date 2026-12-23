@@ -33,6 +33,8 @@ For each test:
 | `window` | `7` | Days each person has to reach the goal |
 | `version` | `1` | Raise it to start again |
 
+`ossia promote` also adds each completed test to `finished`, so that the next test of that component starts a new version. Leave it in place.
+
 A test's settings are fixed once its first visitor arrives. To change them, raise `version`.
 
 ## Proxy

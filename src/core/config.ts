@@ -2,6 +2,8 @@
 export interface Config {
   goals?: Record<string, string>
   tests?: Record<string, TestConfig>
+  /** Written by `ossia promote`, so that testing the same component again starts a new version. */
+  finished?: Record<string, { version: number; kept: string }>
   /** Goal for tests that do not name one. Defaults to the built-in `engaged`. */
   goal?: string
   /** Odds needed before a finished test suggests a variant. Defaults to 0.95. */
@@ -38,6 +40,7 @@ export interface Test {
 export interface Project {
   goals: Map<string, 'server' | 'browser'>
   tests: Test[]
+  finished: Map<string, { version: number; kept: Variant }>
   confidence: number
   suffixes: [string, string]
 }
@@ -47,11 +50,14 @@ export const ENGAGED = 'engaged'
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
+export const NAME_RULE = 'lowercase letters, numbers, ".", "_" or "-"'
+export const isName = (text: string) => NAME.test(text)
+
 /** Turn `ossia.json` into a complete project, or throw naming the bad value. */
 export function parseConfig(config: Config): Project {
   const goals = new Map<string, 'server' | 'browser'>([[ENGAGED, 'browser']])
   for (const [name, source] of Object.entries(config.goals ?? {})) {
-    if (!NAME.test(name)) fail(`goals: "${name}" must be lowercase letters, numbers, ".", "_" or "-"`)
+    if (!isName(name)) fail(`goals: "${name}" must be ${NAME_RULE}`)
     if (source !== 'server' && source !== 'browser') fail(`goals.${name}: must be "server" or "browser"`)
     goals.set(name, source)
   }
@@ -67,7 +73,7 @@ export function parseConfig(config: Config): Project {
   const files = new Set<string>()
   const tests = Object.entries(config.tests ?? {}).map(([id, test]) => {
     const at = `tests.${id}`
-    if (!NAME.test(id)) fail(`${at}: IDs must be lowercase letters, numbers, ".", "_" or "-"`)
+    if (!isName(id)) fail(`${at}: IDs must be ${NAME_RULE}`)
     if (typeof test.file !== 'string') fail(`${at}.file: is required`)
     if (files.has(test.file)) fail(`${at}.file: ${test.file} already belongs to another test`)
     files.add(test.file)
@@ -86,7 +92,12 @@ export function parseConfig(config: Config): Project {
       window: whole(`${at}.window`, test.window ?? 7, 90),
     } satisfies Test
   })
-  return { goals, tests, confidence, suffixes: [a, b] }
+  const finished: Project['finished'] = new Map()
+  for (const [id, { version, kept }] of Object.entries(config.finished ?? {})) {
+    if (kept !== 'A' && kept !== 'B') fail(`finished.${id}.kept: must be "A" or "B"`)
+    finished.set(id, { version: whole(`finished.${id}.version`, version, 10_000), kept })
+  }
+  return { goals, tests, finished, confidence, suffixes: [a, b] }
 }
 
 function whole(name: string, value: number, max: number): number {

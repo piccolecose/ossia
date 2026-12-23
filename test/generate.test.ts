@@ -39,7 +39,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 describe('split', () => {
   it('makes two variants and a wrapper', () => {
-    expect(splitCard({ goal: 'signup' })).toMatchObject({ id: 'card', declaredGoal: 'signup' })
+    expect(splitCard({ goal: 'signup' })).toMatchObject({
+      id: 'card',
+      newGoal: { name: 'signup', source: 'server' },
+    })
     expect(files()).toEqual(['ossia.json', 'src/Card.tsx', 'src/Card_A.tsx', 'src/Card_B.tsx'])
     expect(JSON.parse(read('ossia.json'))).toEqual({
       goals: { signup: 'server' },

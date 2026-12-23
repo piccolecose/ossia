@@ -4,17 +4,27 @@ import { Enrol } from '../browser/enrol.tsx'
 import type { Split } from '../component.ts'
 import { choose, decode, HEADER } from './identity.ts'
 
+const warned = new Set<string>()
+
+function warnOnce(id: string) {
+  if (process.env.NODE_ENV === 'production' || warned.has(id)) return
+  warned.add(id)
+  console.warn(`[ossia] proxy.ts did not run, so "${id}" shows variant A. Try \`npx ossia doctor\`.`)
+}
+
 /** Render the variant this person was given. Used in Server Components. */
 export const split: Split = (test, a, b) => {
   type Props = Parameters<ReturnType<typeof split>>[0] & object
   const variants = { A: a, B: b } as Record<'A' | 'B', ComponentType<Props>>
 
   async function Chosen(props: Props) {
-    const { variant, enrol } = choose(test, decode((await headers()).get(HEADER)))
+    const identity = decode((await headers()).get(HEADER))
+    if (!identity) warnOnce(test.id)
+    const { variant, at } = choose(test, identity)
     const Variant = variants[variant]
     return (
       <>
-        {enrol && <Enrol id={test.id} version={test.version} at={Date.now()} />}
+        {at && <Enrol id={test.id} version={test.version} at={at} />}
         <Variant {...props} />
       </>
     )

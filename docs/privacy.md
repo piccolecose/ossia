@@ -27,11 +27,11 @@ async function optOut() {
 }
 
 <form action={optOut}>
-  <button>Don't include me in tests</button>
+  <button>Leave me out of tests</button>
 </form>
 ```
 
-This deletes the person's rows, and shows them variant A from then on. When someone closes their account, call `ossia.forget({ account })`.
+This deletes the person's rows, and shows them variant A from then on. The cookie then holds only the word `off`, and lasts a year. When someone closes their account, call `ossia.forget({ account })`.
 
 ## Do I need a consent banner?
 

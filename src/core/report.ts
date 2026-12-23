@@ -50,6 +50,8 @@ export interface Report {
   goals: [GoalReport, ...GoalReport[]]
   /** Set only on a finished test that clears the confidence bar. */
   suggestion: Variant | null
+  /** The variant chosen with `ossia promote`, once that has happened. */
+  kept: Variant | null
   warnings: string[]
   daily: { date: string; a: Count; b: Count }[]
 }
@@ -60,7 +62,13 @@ export const closesAt = (run: Run) => Math.min(run.stoppedAt ?? Infinity, run.st
 /** When everyone has had their full window. */
 export const finalAt = (run: Run) => closesAt(run) + run.window * DAY
 
-export function buildReport(run: Run, days: DayCount[], confidence: number, now: number): Report {
+export function buildReport(
+  run: Run,
+  days: DayCount[],
+  confidence: number,
+  now: number,
+  kept: Variant | null = null,
+): Report {
   const status = now >= finalAt(run) ? 'finished' : now >= closesAt(run) ? 'settling' : 'running'
   const stoppedEarly = run.stoppedAt !== null && run.stoppedAt < run.startedAt + run.days * DAY
   const others = new Set(days.flatMap((day) => Object.keys(day.goals)))
@@ -86,6 +94,7 @@ export function buildReport(run: Run, days: DayCount[], confidence: number, now:
     stoppedEarly,
     goals: [primary, ...[...others].sort().map((goal) => goalReport(goal, days))],
     suggestion: status === 'finished' && warnings.length === 0 ? leader(primary, confidence) : null,
+    kept,
     warnings,
     daily: daily(run.goal, days),
   }

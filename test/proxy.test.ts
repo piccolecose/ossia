@@ -130,7 +130,7 @@ describe('choose', () => {
 
   it('shows A and records nothing when it does not know who is asking', () => {
     for (const identity of [null, {}, { account: 'acme' }]) {
-      expect(choose(test, identity)).toEqual({ variant: 'A', enrol: false })
+      expect(choose(test, identity)).toEqual({ variant: 'A', at: null })
     }
   })
 

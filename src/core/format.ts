@@ -23,6 +23,7 @@ function table(rows: string[][]): string {
 }
 
 export function describeStatus(report: Report): string {
+  if (report.kept) return `${report.kept} was kept`
   if (report.status === 'finished') return `finished ${day(report.finalAt)}`
   const waiting = report.status === 'settling' ? 'waiting for the last people' : 'running'
   return `${waiting}, final on ${day(report.finalAt)}`

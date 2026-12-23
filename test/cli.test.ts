@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fromSqlite } from '../src/adapters/sqlite.ts'
+import { findProxyProblem, MATCHER } from '../src/cli/proxy.ts'
 import { drizzleSchema, prismaSchema, sqlSchema } from '../src/cli/schema.ts'
 import { wrapNextConfig } from '../src/cli/setup.ts'
 import { DAY } from '../src/core/report.ts'
@@ -186,6 +187,20 @@ describe('a test from start to finish', () => {
     git('commit', '-m', 'test')
     expect(ossia('promote', 'card', 'B', '--no-check').out).toContain('is now variant B')
     expect([read('src/Card.tsx'), JSON.parse(read('ossia.json')).tests]).toEqual([card, {}])
+    expect(ossia('report').out).toContain('card v1 · B was kept')
+    expect(ossia('split', 'src/Card.tsx').status).toBe(0)
+    expect(JSON.parse(read('ossia.json'))).toMatchObject({
+      tests: { card: { version: 2 } },
+      finished: { card: { version: 1, kept: 'B' } },
+    })
+    expect(ossia('report', 'card').out).toContain('B was kept')
+    expect(ossia('report', 'nope').err).toContain('There is no test called nope')
+  })
+
+  it('records a goal from clicks when the component has a data-goal', () => {
+    write('src/Demo.tsx', 'export const Demo = () => <button data-goal="demo.opened">Go</button>\n')
+    expect(ossia('split', 'src/Demo.tsx', '--goal', 'demo.opened').out).toContain('recorded by clicks')
+    expect(JSON.parse(read('ossia.json')).goals).toEqual({ 'demo.opened': 'browser' })
   })
 
   it('fails the check when a generated file was removed', () => {
@@ -200,11 +215,35 @@ describe('a test from start to finish', () => {
   })
 })
 
+describe('findProxyProblem', () => {
+  const use = `import { ossiaProxy } from 'ossia/proxy'\nexport default ossiaProxy(tests, { proxy })\n`
+
+  it.each([
+    ['nothing from ossia', 'export function proxy() {}', 'ossia init'],
+    ['a named export that wins over the default', `${use}export function proxy() {}`, 'Remove `export`'],
+    ['an API route left out', `${use}export const config = { matcher: '/((?!api|_next).*)' }`, '/api/ossia'],
+    ['only some pages', `${use}export const config = { matcher: ['/', '/shop/:path*'] }`, '/api/ossia'],
+  ])('notices %s', (_, source, message) => {
+    expect(findProxyProblem(source)).toContain(message)
+  })
+
+  it.each([
+    ['no matcher', `${use}function proxy() {}`],
+    ['our matcher', `${use}export const config = { matcher: ${MATCHER} }`],
+    ['a path pattern', `${use}export const config = { matcher: ['/:path*'] }`],
+    ['a source', `${use}export const config = { matcher: [{ source: '/api/:path*' }, '/'] }`],
+    ['a named export', 'export const proxy = ossiaProxy(tests)'],
+  ])('accepts %s', (_, source) => {
+    expect(findProxyProblem(source)).toBeUndefined()
+  })
+})
+
 describe('errors', () => {
   it.each([
     [['nope'], 'There is no command called nope'],
     [['split'], 'Expected a component file'],
     [['split', 'src/app/page.tsx', '--nope'], "Unknown option '--nope'"],
+    [['split', 'src/app/page.tsx', '--goal', 'Sign Up'], '--goal cannot be "Sign Up"'],
     [['schema', '--dialect', 'oracle'], '--dialect cannot be oracle'],
     [['report'], 'DATABASE_URL is not set'],
   ])('%j explains itself', (args, message) => {

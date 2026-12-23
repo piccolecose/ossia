@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { Problem } from '../generate/problem.ts'
 import { read, writeAtomic } from '../generate/project.ts'
 import type { Dialect } from '../server/database.ts'
+import { findProxyProblem, MATCHER } from './proxy.ts'
 import { drizzleSchema, prismaSchema, sqlSchema } from './schema.ts'
 import {
   drizzleSchemaPath,
@@ -131,15 +132,23 @@ ${config}
 export default ossiaProxy(ossia)
 
 // Pages and API routes, but not static files. "/" is listed for sites with a basePath.
-export const config = { matcher: ['/', '/((?!_next/|.*\\\\..*).*)'] }
+export const config = { matcher: ${MATCHER} }
 `,
     )
     return
   }
-  if (read(root, setup.proxy)?.includes('ossiaProxy')) return
+  const current = read(root, setup.proxy) ?? ''
+  if (!findProxyProblem(current)) return
   plan.manual.push({
-    title: `Wrap the function in ${setup.proxy}, and make sure its matcher covers pages and /api/ossia`,
-    code: `import { ossiaProxy } from 'ossia/proxy'\n${config}\n\nexport default ossiaProxy(ossia, { proxy: yourProxy })`,
+    title: `Wrap the function in ${setup.proxy}`,
+    code: `import { ossiaProxy } from 'ossia/proxy'
+${config}
+
+// Remove "export" from your own function. Next.js would run it instead of this one.
+export default ossiaProxy(ossia, { proxy: yourFunction })
+
+// Yours may differ, but it has to include /api/ossia.
+export const config = { matcher: ${MATCHER} }`,
   })
 }
 

@@ -9,7 +9,7 @@ npm install ossia
 npx ossia init
 ```
 
-`init` shows its changes and asks before making them:
+`init` lists its changes and asks before making them:
 
 | File | Purpose |
 | --- | --- |
@@ -20,7 +20,7 @@ npx ossia init
 | `next.config.ts` | Keeps generated files up to date |
 | Your database schema | Three tables |
 
-It won't rewrite an existing `proxy.ts`. It prints the change for you to make instead.
+It won't rewrite an existing `proxy.ts`. It prints the code to add instead.
 
 Run the migration that `init` prints, then check everything:
 
@@ -34,7 +34,7 @@ npx ossia doctor
 npx ossia split src/components/Hero.tsx --goal signup
 ```
 
-Edit `Hero_B.tsx`. To see it during development, add `?variant=B` to any address. Choosing a variant this way records nothing.
+Edit `Hero_B.tsx`. To see it during development, add `?variant=B` to any address. Choosing a variant this way records nothing. Other visits during development are recorded in your development database, unless you set `OSSIA_OFF=1`.
 
 You can also make `Hero_A.tsx` and `Hero_B.tsx` by hand. While `next dev` is running, ossia notices the pair and generates `Hero.tsx`.
 
@@ -76,7 +76,7 @@ export default function Page() {
 }
 ```
 
-The dashboard shows nothing until you say who may see it, in `ossia.server.ts`:
+Nobody can see results until you say who may, in `ossia.server.ts`:
 
 ```ts
 export const ossia = createOssia({
@@ -93,3 +93,5 @@ npx ossia promote hero B
 ```
 
 This puts B's code in `Hero.tsx`, deletes both variants, and runs your type checker. If that fails, it puts everything back. Add `--dry-run` to look first.
+
+If you test the same component again, it starts as version 2 with its own results.

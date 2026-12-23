@@ -1,6 +1,7 @@
 import { Problem } from '../generate/problem.ts'
 import { generate, read } from '../generate/project.ts'
 import { type Connection, connect } from './database.ts'
+import { findProxyProblem } from './proxy.ts'
 import { tableNames } from './schema.ts'
 import { readSetup } from './setup.ts'
 
@@ -24,14 +25,16 @@ export async function runDoctor(root: string, url?: string): Promise<Check[]> {
     checkFiles(root),
     check('Server file calls createOssia', setup.server !== undefined, 'Run `npx ossia init`.'),
     check('Events route', contains(setup.route, '.handler'), 'Run `npx ossia init`.'),
-    check(
-      'proxy.ts uses ossiaProxy',
-      contains(setup.proxy, 'ossiaProxy'),
-      'Run `npx ossia init` to see how.',
-    ),
+    checkProxy(root, setup.proxy),
     check('Next.js config uses withOssia', contains(setup.nextConfig, 'withOssia'), 'Run `npx ossia init`.'),
     await checkDatabase(root, url),
   ]
+}
+
+function checkProxy(root: string, file: string | undefined): Check {
+  const name = 'proxy.ts runs ossiaProxy'
+  const fix = findProxyProblem((file && read(root, file)) ?? '')
+  return { name, ok: fix === undefined, fix }
 }
 
 function checkFiles(root: string): Check {
