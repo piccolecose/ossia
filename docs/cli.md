@@ -40,7 +40,7 @@ It also lists any Client Components that import the file. Pages that use them ne
 
 ## `generate`
 
-Update generated files. You rarely need this, because `next dev` does it for you. `--watch` keeps running, and `--force` overwrites a generated file that someone edited.
+Update generated files. You rarely need this, because `next dev` does it for you. `--watch` keeps running, and `--force` overwrites a generated file that someone edited. Your formatter can change spacing, semicolons, commas and quotes in them. That doesn't count as an edit.
 
 ## `check`
 
