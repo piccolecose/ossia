@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { Problem } from '../generate/problem.ts'
 import { read, writeAtomic } from '../generate/project.ts'
 import type { Dialect } from '../server/database.ts'
-import { findProxyProblem, MATCHER } from './proxy.ts'
+import { findProxyProblem, MATCHER, reaches, wrapProxy } from './proxy.ts'
 import { drizzleSchema, prismaSchema, sqlFile } from './schema.ts'
 import {
   drizzleSchemaPath,
@@ -223,6 +223,21 @@ export const config = { matcher: ${MATCHER} }
   }
   const current = read(root, setup.proxy) ?? ''
   if (!findProxyProblem(current)) return
+  const wrapped = current.includes('ossiaProxy')
+    ? undefined
+    : wrapProxy(current, importPath(setup, setup.proxy, 'ossia.json'))
+  if (wrapped) {
+    plan.files.push({ path: setup.proxy, action: 'edit', content: wrapped })
+    if (findProxyProblem(wrapped) || !reaches(wrapped, '/')) {
+      plan.manual.push({
+        title: `Change the matcher in ${setup.proxy}`,
+        code: `// It has to include every page with a test, and /api/ossia. Your function
+// still runs on every path it matches, so keep its own path checks.
+export const config = { matcher: ${MATCHER} }`,
+      })
+    }
+    return
+  }
   plan.manual.push({
     title: `Wrap the function in ${setup.proxy}`,
     code: `import { ossiaProxy } from 'ossia/proxy'
