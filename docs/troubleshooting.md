@@ -19,9 +19,15 @@ export const config = { matcher: ['/', '/((?!_next/|.*\\..*).*)'] }
 
 ## The report is empty
 
-- The migration hasn't run on this database.
-- `DATABASE_URL` points somewhere else.
+- You're reading your development database. For your live site, use [`--url` or the results page](production.md#reading-the-results).
+- `OSSIA_DATABASE_URL` isn't set where the app runs. The server log says so.
+- You share your own database, and the migration hasn't run.
 - Nobody has seen the component since you deployed. Visits with `?variant=B` don't count.
+
+## `report --url` doesn't accept the token
+
+- `OSSIA_TOKEN` differs between your computer and the server, or the app hasn't restarted since you set it.
+- The address is wrong. Include a `basePath` if you have one: `--url https://example.com/shop`.
 
 ## A goal stays at zero
 
@@ -41,7 +47,8 @@ Run `npx ossia generate` and commit the result.
 ## Removing ossia
 
 1. Promote a variant of each test: `npx ossia list`, then `npx ossia promote <test> A`.
-2. Delete `ossia.json`, `ossia.server.ts`, `app/api/ossia` and the dashboard page.
+2. Delete `ossia.json`, `ossia.server.ts`, `app/api/ossia` and `app/ossia`.
 3. Remove any `track`, `<ossia.Provider>` and `<OssiaGoals />`. Your type checker will find them.
 4. Take `ossiaProxy` out of `proxy.ts`, and `withOssia` out of `next.config.ts`.
-5. Take the ossia tables out of your Drizzle or Prisma schema and create a migration, or drop them yourself. Then uninstall the package.
+5. Drop the `ossia` schema and user. If you shared your own database, take the tables out of your schema and create a migration.
+6. Uninstall the package.

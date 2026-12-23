@@ -10,8 +10,10 @@ Full documentation is in `node_modules/ossia/docs`. Add `--json` to any command 
 ## Set up, if there is no `ossia.json`
 
 1. `npm install ossia`, then `npx ossia init --dry-run`. Show the user the changes.
-2. `npx ossia init --yes`, make any changes it prints under "Do this yourself", and create the migration it names. Ask before running a migration against a shared database.
-3. `npx ossia doctor`
+2. `npx ossia init --yes`, and make any changes it prints under "Do this yourself".
+3. `npx ossia database` prints SQL that gives ossia its own user and schema. Show the user. `--apply` runs it with `DATABASE_URL`: ask first, unless that is a local database. Put the `OSSIA_DATABASE_URL` it prints in `.env.local`, and never commit it.
+4. `npx ossia doctor`
+5. Tell the user that production needs its own `OSSIA_DATABASE_URL`, and an `OSSIA_TOKEN` to read results. See `docs/production.md`.
 
 ## Start a test
 
@@ -24,7 +26,7 @@ Full documentation is in `node_modules/ossia/docs`. Add `--json` to any command 
 
 ## Report results
 
-`npx ossia report <test> --json`
+`npx ossia report <test> --url <live site> --json`. Without `--url` it reads the local database, which only has test visits. If the token is missing, ask the user to put `OSSIA_TOKEN` in `.env.local`.
 
 - Give the numbers as they are: both rates, the interval, the odds and the expected loss.
 - Don't name a winner unless `suggestion` is set. While `status` is `running`, say when it ends.

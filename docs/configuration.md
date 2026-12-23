@@ -55,6 +55,8 @@ All three are optional. [`account`](goals.md#testing-accounts-instead-of-visitor
 
 | Variable | Meaning |
 | --- | --- |
-| `DATABASE_URL` | Used by commands, not by your app |
+| `OSSIA_DATABASE_URL` | Address of [ossia's own database user](databases.md) |
+| `OSSIA_TOKEN` | Lets someone [read results over HTTPS](production.md#from-your-computer). Nobody can until you set it |
+| `DATABASE_URL` | Used by commands when `OSSIA_DATABASE_URL` isn't set, and by `ossia database --apply` |
 | `OSSIA_OFF` | Set to `1` to show everyone A and record nothing, for example in browser tests |
 | `OSSIA_DEBUG` | Set to `1` to see the full error when a command fails |

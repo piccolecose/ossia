@@ -10,8 +10,19 @@ Add ossia to a project. Safe to run again.
 | --- | --- |
 | `--dry-run` | Show the changes only |
 | `--yes` | Don't ask |
-| `--orm` | `drizzle`, `prisma` or `none`, if the guess is wrong |
 | `--dialect` | `postgres`, `mysql` or `sqlite`, if the guess is wrong |
+| `--shared` | [Put the tables among your own](databases.md#sharing-your-database), with your own client and migrations |
+| `--orm` | With `--shared`: `drizzle`, `prisma` or `none`, if the guess is wrong |
+
+## `database`
+
+Give ossia [its own database user and schema](databases.md#a-user-and-schema-for-ossia). Prints the SQL and the `OSSIA_DATABASE_URL` to use. The password is new each time.
+
+| Option | Meaning |
+| --- | --- |
+| `--apply` | Run the SQL now, using `DATABASE_URL` |
+| `--name` | Name for the user and the schema. Defaults to `ossia` |
+| `--dialect` | `postgres` or `mysql`, if the guess is wrong |
 
 ## `split <file>`
 
@@ -39,7 +50,13 @@ Show the tests in this project.
 
 ## `report [test]`
 
-Show results. `--version 1` shows an earlier version of a test.
+Show results.
+
+| Option | Meaning |
+| --- | --- |
+| `--url` | Read them from [a deployed app](production.md#from-your-computer), using `OSSIA_TOKEN` |
+| `--version` | Show an earlier version of the test |
+| `--database` | Use this database address |
 
 ## `stop <test>`
 
@@ -61,7 +78,7 @@ See how small a change you could detect: `npx ossia plan --people 3000 --rate 4.
 
 ## `schema`
 
-Print the database tables. Accepts `--orm` and `--dialect`.
+Print the tables, for when you [share your database](databases.md#sharing-your-database). Accepts `--orm` and `--dialect`.
 
 ## `prune`
 

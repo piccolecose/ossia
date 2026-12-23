@@ -13,6 +13,8 @@ export default defineConfig({
         items: [
           { text: 'How it works', link: '/' },
           { text: 'Getting started', link: '/getting-started' },
+          { text: 'Your first test', link: '/first-test' },
+          { text: 'Production', link: '/production' },
           { text: 'Components', link: '/components' },
           { text: 'Goals', link: '/goals' },
           { text: 'Reading results', link: '/results' },

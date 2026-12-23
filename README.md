@@ -8,7 +8,7 @@ There is no service to sign up for, and nothing else is installed. ossia adds ab
 
 > In sheet music, an _ossia_ is an alternative passage printed alongside the original.
 
-[Get started](docs/getting-started.md) · [Documentation](docs/index.md) · [Commands](docs/cli.md)
+[Get started](docs/getting-started.md) · [Your first test](docs/first-test.md) · [Documentation](docs/index.md) · [Commands](docs/cli.md)
 
 ## Quick start
 
@@ -17,11 +17,11 @@ In a Next.js 16 project that uses the App Router:
 ```sh
 npm install ossia
 npx ossia init
-npx drizzle-kit generate && npx drizzle-kit migrate
+npx ossia database --apply
 npx ossia split src/components/Hero.tsx --goal signup
 ```
 
-`init` finds your database setup, lists the files it will change, and asks before touching them. The third command creates three tables. It's for Drizzle, and `init` prints the right one for [Prisma or plain SQL](docs/databases.md).
+`init` lists the files it will change, and asks before touching them. `database` creates a user that can only use its own schema, and prints an address to put in `.env.local`. [Other database setups](docs/databases.md) work too.
 
 Now edit `Hero_B.tsx`, and record the goal where it happens:
 
@@ -31,10 +31,10 @@ import { track } from '@/ossia.server'
 await track('signup')
 ```
 
-After your first visitors:
+Deploy, then read the results at `/ossia` on your site, or from your computer:
 
 ```console
-$ npx ossia report hero
+$ npx ossia report hero --url https://example.com
 hero v1 · finished 2026-12-18
 
               A        B
@@ -50,12 +50,14 @@ Suggested          B
 $ npx ossia promote hero B
 ```
 
+[Your first test](docs/first-test.md) explains each step.
+
 ## Everyday commands
 
 | Command | Use it to |
 | --- | --- |
 | `ossia split <file>` | Start testing a component |
-| `ossia report [test]` | See results |
+| `ossia report [test]` | See results. Add `--url` for your live site |
 | `ossia promote <test> B` | Keep a variant and delete the other |
 | `ossia plan` | See how small a change your traffic can detect |
 | `ossia check` | Fail CI if generated files are out of date |
@@ -66,6 +68,7 @@ Add `--json` to any of them for output that programs can read.
 ## Why ossia?
 
 - **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
+- **It can't touch your data.** ossia has its own database user and schema.
 - **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
 - **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
 - **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. [Read about privacy](docs/privacy.md).

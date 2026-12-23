@@ -226,6 +226,20 @@ describe('privacy', () => {
   })
 })
 
+describe('authorize', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    ['production', undefined, false],
+    ['development', undefined, true],
+    ['production', () => true, true],
+    ['development', () => false, false],
+  ])('in %s with %s: %s', async (mode, authorize, expected) => {
+    vi.stubEnv('NODE_ENV', mode)
+    expect(await start(authorize && { authorize }).authorize()).toBe(expected)
+  })
+})
+
 describe('results over HTTPS', () => {
   const read = (path = '', token?: string) =>
     start().handler(

@@ -12,6 +12,8 @@ ossia tests two versions of a React component in Next.js, and tells you which on
 ## Guides
 
 - [Getting started](getting-started.md)
+- [Your first test](first-test.md)
+- [Production](production.md)
 - [Components you can test](components.md)
 - [Goals](goals.md)
 - [Reading results](results.md)

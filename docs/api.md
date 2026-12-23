@@ -5,13 +5,13 @@
 ```ts
 export const ossia = createOssia({
   config,
-  database: fromDrizzle(db),
+  database: ownDatabase((url) => fromPg(postgres(url, { max: 3 }))),
   authorize: async () => (await getUser())?.role === 'admin',
   onError: (error) => logger.error(error),
 })
 ```
 
-`authorize` decides who can see the dashboard and stop tests. Nobody can until you set it. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
+`database` is [ossia's own connection](databases.md), or an adapter around yours. `authorize` decides who can see the dashboard and stop tests. Until you set it, they only work in development. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
 
 | Method | Use it to |
 | --- | --- |
@@ -22,7 +22,7 @@ export const ossia = createOssia({
 | `reports({ id?, version? })` | Get results as data |
 | `stop(id)` | Stop taking on new people |
 | `prune()` | Finish tests that are over |
-| `handler` | Export as `POST` from the events route |
+| `handler` | Export as `GET` and `POST` from the events route |
 | `Provider` | Wrap Client Components that import a tested component |
 
 `reports()` and `stop()` don't call `authorize`. If you put them in a route, check access there yourself.
