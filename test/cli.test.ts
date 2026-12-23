@@ -261,6 +261,16 @@ describe('a test from start to finish', () => {
     git('commit', '-m', 'start')
   })
 
+  it('says when a client component imports the tested one', () => {
+    write(
+      'src/List.tsx',
+      `'use client'\nimport { Card } from './Card'\nexport const List = () => <Card name="a" />\n`,
+    )
+    const { out } = ossia('split', 'src/Card.tsx')
+    expect(out).toContain('src/List.tsx is a client component')
+    expect(out).toContain('<ossia.Provider>')
+  })
+
   it('splits, reports, stops and promotes', { timeout: 30_000 }, async () => {
     const split = ossia('split', 'src/Card.tsx', '--goal', 'signup')
     expect(split).toMatchObject({ status: 0, err: '' })

@@ -28,6 +28,8 @@ Give ossia [its own database user and schema](databases.md#extra-security-a-user
 
 Start testing a component. A new goal is added to `ossia.json`: as a browser goal if the component has a matching `data-goal`, or else as a server goal.
 
+It also lists any Client Components that import the file. Pages that use them need [`<ossia.Provider>`](components.md#client-components).
+
 | Option | Meaning |
 | --- | --- |
 | `--goal` | What decides the result. Defaults to `engaged` |

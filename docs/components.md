@@ -14,7 +14,7 @@ import { ossia } from '@/ossia.server'
 <ossia.Provider>{children}</ossia.Provider>
 ```
 
-Without the provider, everyone sees A. ossia warns you about this during development.
+Without the provider, everyone sees A. `ossia split` names the Client Components that import the file, and ossia warns you again during development.
 
 ## Pages
 
@@ -22,7 +22,7 @@ Without the provider, everyone sees A. ossia warns you about this during develop
 
 ## Things to know
 
-- **Pages with a test are rendered on request**, because ossia reads the request to choose a variant. With `<ossia.Provider>` in the root layout, that means every page, so put it around the smallest part that needs it.
+- **Pages with a test are rendered on request**, because ossia reads the request to choose a variant. That includes pages with `revalidate` or `generateStaticParams`, which stop being built ahead of time. A test on something many pages share, such as a footer or a sign-up panel, does this to all of them, so check `next build` before and after. With `<ossia.Provider>` in the root layout, it means every page, so put it around the smallest part that needs it.
 - **With Cache Components, only the tested component waits.** The rest of the page is still prerendered, and the variant arrives just after it. To stop content below from moving, give the component's container a minimum height.
 - **A tested component can't go inside `'use cache'` or on a `force-static` page.** That output is shared, so it can't differ between visitors.
 - **Variants aren't secret.** For Client Components, the browser may download both.

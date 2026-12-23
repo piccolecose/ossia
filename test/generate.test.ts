@@ -61,6 +61,14 @@ describe('split', () => {
     `)
   })
 
+  it('names the client components that import it, since they need <ossia.Provider>', () => {
+    write('src/Section.tsx', `'use client'\nimport Card from '@/src/Card'\nexport default () => <Card />\n`)
+    write('src/lib/Grid.tsx', `"use client";\nimport Card from "../Card";\nexport default () => <Card />\n`)
+    write('src/Page.tsx', `import Card from './Card'\nexport default () => <Card />\n`)
+    write('src/Other.tsx', `'use client'\nimport Cards from './Cards'\nexport default () => <Cards />\n`)
+    expect(splitCard().clientImporters).toEqual(['src/Section.tsx', 'src/lib/Grid.tsx'])
+  })
+
   it('keeps every kind of export working', () => {
     write(
       'src/Card.tsx',
