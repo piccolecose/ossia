@@ -11,7 +11,18 @@ export const ossia = createOssia({
 })
 ```
 
-`database` is [an adapter around your client](databases.md), or `ownDatabase(…)` for a separate user. `authorize` decides who can see the dashboard and stop tests. Until you set it, they only work in development. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
+`database` is [an adapter around your client](databases.md), or `ownDatabase(…)` for a separate user. `authorize` decides who can see the dashboard and stop tests. Until you set it, they only work in development. If your app has no admin role, list the people who may:
+
+```ts
+const operators = (process.env.OSSIA_OPERATORS ?? '').split(',')
+
+authorize: async () => {
+  const user = await getUser()
+  return Boolean(user?.emailVerified && operators.includes(user.email))
+},
+```
+
+Check that the address is verified, or anyone could sign up with one on the list. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
 
 | Method | Use it to |
 | --- | --- |
