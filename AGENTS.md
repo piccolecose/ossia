@@ -30,7 +30,7 @@ MODES=dev pnpm test:e2e       # one of turbopack, webpack, cache, dev
 
 - `dependencies` stays empty. The parser is bundled into the command line tool and `ossia/next` only.
 - Nothing in `src/server` or `src/browser` may break the page. Record the error and carry on.
-- SQL is written once in `store.ts` and must work on all three databases. The table definitions live once in `src/cli/schema.ts`.
+- SQL is written once in `store.ts` and must work on all three databases. The table definitions live once in `src/server/tables.ts`.
 - A `Problem` says what went wrong, and its `fix` says what to do.
 - Test behaviour through the public API. When fixing a bug, write the failing test first.
 - Comments explain why. If one explains what, rename something instead.

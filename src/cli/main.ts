@@ -2,17 +2,20 @@ import { createInterface } from 'node:readline/promises'
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util'
 import pkg from '../../package.json' with { type: 'json' }
 import { bold, count, dim, formatReport, list, percent, table } from '../core/format.ts'
-import { closesAt } from '../core/report.ts'
+import { closesAt, type Report } from '../core/report.ts'
 import { detectable } from '../core/stats.ts'
 import { promote, split } from '../generate/edit.ts'
 import { Problem } from '../generate/problem.ts'
 import { findRoot, generate, readProject, variantPaths } from '../generate/project.ts'
 import { watchProject } from '../generate/watch.ts'
+import { dialectOf } from '../server/own.ts'
 import { readReports } from '../server/reports.ts'
 import { createStore, type Store } from '../server/store.ts'
-import { connect } from './database.ts'
+import { planAccount } from './account.ts'
+import { connect, loadEnv, open } from './database.ts'
 import { runDoctor } from './doctor.ts'
 import { applyPlan, planInit } from './init.ts'
+import { fetchReports } from './remote.ts'
 import { drizzleSchema, prismaSchema, sqlFile } from './schema.ts'
 import { readSetup } from './setup.ts'
 
@@ -43,7 +46,7 @@ interface Option {
 
 const flag = (help: string): Option => ({ type: 'boolean', help })
 const value = (help: string): Option => ({ type: 'string', help })
-const database = value('Database address. Defaults to DATABASE_URL')
+const database = value('Database address. Defaults to OSSIA_DATABASE_URL, then DATABASE_URL')
 
 const commands: Record<string, Command> = {
   init: {
@@ -52,12 +55,14 @@ const commands: Record<string, Command> = {
     options: {
       yes: flag('Apply without asking'),
       'dry-run': flag('Show the changes only'),
-      orm: value('drizzle, prisma or none'),
       dialect: value('postgres, mysql or sqlite'),
+      shared: flag('Put the tables among your own, using your own client and migrations'),
+      orm: value('With --shared: drizzle, prisma or none'),
     },
     async run({ flags }) {
       const root = process.cwd()
       const plan = planInit(root, {
+        shared: flags.shared === true,
         orm: oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']),
         dialect: oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']),
       })
@@ -73,6 +78,44 @@ const commands: Record<string, Command> = {
         `${bold('Next')}\n${indent(plan.next.join('\n'))}`,
       ].join('\n\n')
       return { data: { applied, ...plan }, text }
+    },
+  },
+
+  database: {
+    usage: 'database',
+    summary: 'Give ossia its own database user and schema',
+    options: {
+      apply: flag('Create them now, using DATABASE_URL'),
+      name: value('Name for the user and the schema. Defaults to ossia'),
+      dialect: value('postgres or mysql'),
+    },
+    async run({ flags }) {
+      const root = findRoot(process.cwd())
+      loadEnv(root)
+      const admin = process.env.DATABASE_URL
+      const dialect =
+        oneOf('dialect', flags.dialect, ['postgres', 'mysql']) ??
+        (admin ? dialectOf(admin) : readSetup(root).dialect)
+      const { sql, url } = planAccount(dialect, text(flags.name) ?? 'ossia', admin)
+      const setting = `OSSIA_DATABASE_URL=${url}`
+      if (!flags.apply) {
+        const script = `${sql.join(';\n')};`
+        const steps = `-- Run this as an administrator:\n\n${script}\n\n-- Then set this where your app runs, and keep it secret:\n-- ${setting}`
+        return { data: { sql, url, applied: false }, text: steps }
+      }
+      if (!admin) throw new Problem('DATABASE_URL is not set', 'Set it to an administrator of the database.')
+      const connection = await open(root, admin)
+      try {
+        for (const statement of sql) await connection.database.query(statement, [])
+      } finally {
+        await connection.close()
+      }
+      const lines = [
+        'Created a user and schema for ossia. Put this in .env.local, and keep it secret:',
+        `\n${setting}\n`,
+        'Then run `npx ossia doctor`, which creates the tables.',
+      ]
+      return { data: { sql, url, applied: true }, text: lines.join('\n') }
     },
   },
 
@@ -155,21 +198,27 @@ const commands: Record<string, Command> = {
   report: {
     usage: 'report [test]',
     summary: 'Show results',
-    options: { version: value('An earlier version of the test'), database },
-    run: ({ args, flags }) =>
-      withStore(flags, async (store, root) => {
-        const version = typeof flags.version === 'string' ? Number(flags.version) : undefined
+    options: {
+      version: value('An earlier version of the test'),
+      url: value('Read from a deployed app, using OSSIA_TOKEN'),
+      database,
+    },
+    async run({ args, flags }) {
+      const filter = { id: args[0], version: text(flags.version) ? Number(flags.version) : undefined }
+      const site = text(flags.url)
+      if (site) {
+        loadEnv(process.cwd())
+        return showReports(await fetchReports(site, process.env.OSSIA_TOKEN, filter), filter.id)
+      }
+      return withStore(flags, async (store, root) => {
         const project = readProject(root)
-        const reports = await readReports(store, project, { id: args[0], version })
-        if (args[0] && !project.tests.some((test) => test.id === args[0]) && reports.length === 0) {
-          throw new Problem(`There is no test called ${args[0]}`, 'Run `npx ossia list` to see them.')
+        const reports = await readReports(store, project, filter)
+        if (filter.id && reports.length === 0 && !project.tests.some((test) => test.id === filter.id)) {
+          throw new Problem(`There is no test called ${filter.id}`, 'Run `npx ossia list` to see them.')
         }
-        if (args[0] && reports.length === 0) {
-          throw new Problem(`${args[0]} has no results yet`, 'They appear once someone has seen it.')
-        }
-        const text = reports.map(formatReport).join(`\n\n${dim('─'.repeat(40))}\n\n`)
-        return { data: args[0] ? reports[0] : reports, text: text || 'No results yet.' }
-      }),
+        return showReports(reports, filter.id)
+      })
+    },
   },
 
   stop: {
@@ -244,7 +293,7 @@ const commands: Record<string, Command> = {
 
   schema: {
     usage: 'schema',
-    summary: 'Print the database tables',
+    summary: 'Print the tables, to add to your own schema',
     options: { orm: value('drizzle, prisma or none'), dialect: value('postgres, mysql or sqlite') },
     run({ flags }) {
       const setup = readSetup(process.cwd())
@@ -305,6 +354,14 @@ function outcome({ changed, problems }: { changed: string[]; problems: Problem[]
     text: [done, ...problems.map(({ message, fix }) => `✗ ${message}\n  ${fix}`)].filter(Boolean).join('\n'),
     failed: problems.length > 0,
   }
+}
+
+function showReports(reports: Report[], id?: string): Result {
+  if (id && reports.length === 0) {
+    throw new Problem(`${id} has no results yet`, 'They appear once someone has seen it.')
+  }
+  const text = reports.map(formatReport).join(`\n\n${dim('─'.repeat(40))}\n\n`)
+  return { data: id ? reports[0] : reports, text: text || 'No results yet.' }
 }
 
 async function withStore(flags: Input['flags'], use: (store: Store, root: string) => Promise<Result>) {

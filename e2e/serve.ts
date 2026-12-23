@@ -6,7 +6,7 @@ import { appFolder, type Mode, modes } from './modes.ts'
 
 const mode = process.argv[2] as Mode
 const cwd = appFolder(mode)
-const env = { ...process.env, MODE: mode, NEXT_TELEMETRY_DISABLED: '1' }
+const env = { ...process.env, MODE: mode, NEXT_TELEMETRY_DISABLED: '1', OSSIA_TOKEN: 'e2e' }
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { cwd, env, stdio: 'inherit' })
 const next = join(import.meta.dirname, '../node_modules/.bin/next')
@@ -16,9 +16,8 @@ const ossia = (...args: string[]) => run('node', 'node_modules/ossia/dist/cli.js
 rmSync(cwd, { recursive: true, force: true })
 cpSync(join(import.meta.dirname, 'app'), cwd, { recursive: true })
 mkdirSync(join(cwd, 'node_modules/ossia'), { recursive: true })
-run('npm', 'pack', '../../..', '--ignore-scripts')
-const tarball = readdirSync(cwd).find((file) => file.endsWith('.tgz')) ?? ''
-run('tar', '-xzf', tarball, '-C', 'node_modules/ossia', '--strip-components=1')
+const tarball = readdirSync(join(cwd, '..')).find((file) => file.endsWith('.tgz')) ?? ''
+run('tar', '-xzf', join('..', tarball), '-C', 'node_modules/ossia', '--strip-components=1')
 
 // Set up
 ossia('init', '--yes', '--dialect', 'sqlite')

@@ -17,7 +17,7 @@ export interface OssiaOptions<C extends Config> {
   /** The contents of `ossia.json`. */
   config: C
   database: Database
-  /** Who may see results and stop tests in the dashboard. Nobody can until you set this. */
+  /** Who may see results and stop tests in the dashboard. Until you set this, only `next dev` shows them. */
   authorize?: () => boolean | Promise<boolean>
   /** Called when something could not be recorded. Defaults to `console.error`. */
   onError?: (error: unknown) => void
@@ -33,6 +33,8 @@ export interface TrackOptions {
 }
 
 export type TrackResult = { ok: true } | { ok: false; reason: 'unknown goal' | 'not measured' | 'failed' }
+
+export { ownDatabase } from './own.ts'
 
 const TIMEOUT = 2_000
 const MINUTE = 60_000
@@ -97,7 +99,7 @@ export function createOssia<const C extends Config>({
     }
   }
 
-  const may = async () => (await authorize?.()) === true
+  const may = async () => (authorize ? (await authorize()) === true : process.env.NODE_ENV === 'development')
 
   const ossia = {
     /** Record a goal. Never throws, so it cannot break the code around it. */
@@ -182,9 +184,10 @@ export function createOssia<const C extends Config>({
     },
     stop: ossia.stop,
     may,
+    reports: ossia.reports,
     onError,
   })
-  return { ...ossia, /** Export this as `POST` from `app/api/ossia/route.ts`. */ handler }
+  return { ...ossia, /** Export this as `GET` and `POST` from `app/api/ossia/route.ts`. */ handler }
 }
 
 function withTimeout<T>(work: Promise<T>): Promise<T> {

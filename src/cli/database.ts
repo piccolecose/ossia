@@ -7,17 +7,37 @@ import { fromPg } from '../adapters/pg.ts'
 import { fromSqlite } from '../adapters/sqlite.ts'
 import { Problem } from '../generate/problem.ts'
 import type { Database } from '../server/database.ts'
+import { createTables } from '../server/tables.ts'
 
 export interface Connection {
   database: Database
   close(): unknown
 }
 
-/** Connect with `DATABASE_URL`, using a driver the project already has. */
-export async function connect(root: string, url = readUrl(root)): Promise<Connection> {
+/** Connect to ossia's tables. Without an address, use the one from the environment. */
+export async function connect(root: string, given?: string): Promise<Connection> {
+  loadEnv(root)
+  const own = process.env.OSSIA_DATABASE_URL
+  const url = given ?? own ?? process.env.DATABASE_URL
   if (!url) {
-    throw new Problem('DATABASE_URL is not set', 'Set it, add it to .env, or pass `--database <url>`.')
+    throw new Problem(
+      'OSSIA_DATABASE_URL is not set',
+      'Set it, add it to .env.local, or pass `--database <url>`. `npx ossia database` explains how to get one.',
+    )
   }
+  const connection = await open(root, url)
+  if (url !== own) return connection
+  try {
+    await createTables(connection.database)
+    return connection
+  } catch (error) {
+    await connection.close()
+    throw error
+  }
+}
+
+/** Open a database with a driver the project already has. */
+export async function open(root: string, url: string): Promise<Connection> {
   const load = projectImporter(root)
   if (/^postgres(ql)?:/.test(url)) {
     const pg = await load('pg')
@@ -47,11 +67,11 @@ export async function connect(root: string, url = readUrl(root)): Promise<Connec
   return { database: fromSqlite(db), close: () => db.close() }
 }
 
-function readUrl(root: string): string | undefined {
+/** Read the files that Next.js reads. Variables that are already set win. */
+export function loadEnv(root: string) {
   for (const file of ['.env.local', '.env']) {
     if (existsSync(join(root, file))) process.loadEnvFile(join(root, file))
   }
-  return process.env.DATABASE_URL
 }
 
 /** Import from the project's own `node_modules`, or return undefined if it is not installed. */

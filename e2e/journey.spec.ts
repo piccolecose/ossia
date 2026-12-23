@@ -108,7 +108,7 @@ test('goals are recorded from the server and the browser', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect.poll(goals).toContain('signup')
 
-  await page.goto('./admin')
+  await page.goto('./ossia')
   const hero = page.getByRole('region', { name: 'hero' })
   await expect(hero.getByRole('row', { name: /^signup/ })).toContainText('100.00%')
 })
@@ -160,10 +160,18 @@ test('the page that sets the cookie is not cached', async ({ request }) => {
 test('the dashboard can stop a test', async ({ page }) => {
   await page.goto('./')
   await expect.poll(() => enrolments().length).toBe(3)
-  await page.goto('./admin')
+  await page.goto('./ossia')
   const offer = page.getByRole('region', { name: 'offer' })
   await offer.getByRole('button', { name: 'Stop measuring' }).click()
   await expect(offer).toContainText('waiting for the last people')
   await expect(offer.getByRole('button')).toHaveCount(0)
   query("update ossia_tests set stopped_at = null where id = 'offer'")
+})
+
+test('results can be read with the token, and only with it', async ({ page, request }) => {
+  await page.goto('./')
+  await expect.poll(() => enrolments().length).toBe(3)
+  expect((await request.get('./api/ossia')).status()).toBe(401)
+  const response = await request.get('./api/ossia?test=hero', { headers: { authorization: 'Bearer e2e' } })
+  expect(await response.json()).toMatchObject([{ id: 'hero', status: 'running' }])
 })

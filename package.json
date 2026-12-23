@@ -62,7 +62,7 @@
     "check": "biome check . && tsc --noEmit && knip",
     "fix": "biome check --write .",
     "test": "vitest run --dir test",
-    "test:e2e": "pnpm build && playwright test --config e2e/playwright.config.ts",
+    "test:e2e": "pnpm pack --pack-destination e2e/.apps && playwright test --config e2e/playwright.config.ts",
     "size": "node scripts/size.ts",
     "prepack": "pnpm build",
     "prepare": "prisma generate --schema test/prisma/schema.prisma",

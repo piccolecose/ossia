@@ -21,8 +21,8 @@ export interface Opened {
   close(): unknown
 }
 
-const PG = 'postgres://postgres@127.0.0.1:5544/ossia'
-const MYSQL = 'mysql://root@127.0.0.1:3344/ossia'
+export const PG = 'postgres://postgres@127.0.0.1:5544/ossia'
+export const MYSQL = 'mysql://root@127.0.0.1:3344/ossia'
 
 /** Every supported way to connect. PostgreSQL and MySQL come from `docker compose up`. */
 export const databases: Record<string, () => Opened> = {

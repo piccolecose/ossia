@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { sqlSchema, tableNames } from '../src/cli/schema.ts'
 import type { Test } from '../src/core/config.ts'
 import { DAY } from '../src/core/report.ts'
 import { createStore, type Store } from '../src/server/store.ts'
+import { sqlSchema, tableNames } from '../src/server/tables.ts'
 import { databases, type Opened } from './databases.ts'
 
 const NOW = Date.UTC(2026, 11, 23, 12)

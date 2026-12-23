@@ -23,7 +23,10 @@ export interface Plan {
 }
 
 /** Work out what to add to a project, without changing anything. */
-export function planInit(root: string, choice: { orm?: Orm; dialect?: Dialect } = {}): Plan {
+export function planInit(
+  root: string,
+  choice: { orm?: Orm; dialect?: Dialect; shared?: boolean } = {},
+): Plan {
   const found = readSetup(root)
   const setup = { ...found, orm: choice.orm ?? found.orm, dialect: choice.dialect ?? found.dialect }
   if (!setup.hasApp) throw new Problem('No App Router folder found', 'Run this where `app` or `src/app` is.')
@@ -38,20 +41,28 @@ export function planInit(root: string, choice: { orm?: Orm; dialect?: Dialect } 
   const create = (path: string, content: string) => {
     if (!existsSync(join(root, path))) plan.files.push({ path, action: 'create', content })
   }
-  const server = setup.server ?? `${setup.base}ossia.server.${setup.ext}`
+  const server = serverPath(setup)
+  // SQLite has no users or schemas, and an existing server file has already chosen.
+  const shared = setup.server
+    ? !read(root, setup.server)?.includes('ownDatabase')
+    : choice.shared || setup.dialect === 'sqlite'
 
   create(
     'ossia.json',
     `${JSON.stringify({ $schema: './node_modules/ossia/schema.json', goals: {}, tests: {} }, null, 2)}\n`,
   )
-  if (!setup.server) planServer(plan, setup, server, create)
+  if (!setup.server) {
+    const code = shared ? planSharedDatabase(plan, setup, server) : planOwnDatabase(plan, setup)
+    create(server, serverFile(setup, code))
+  }
   create(
     `${setup.base}app/api/ossia/route.${setup.ext}`,
-    `import { ossia } from '${importPath(setup, `${setup.base}app/api/ossia/route.ts`, server)}'\n\nexport const POST = ossia.handler\n`,
+    `import { ossia } from '${importPath(setup, `${setup.base}app/api/ossia/route.ts`, server)}'\n\nexport const GET = ossia.handler\nexport const POST = ossia.handler\n`,
   )
   planProxy(root, plan, setup, create)
   planNextConfig(root, plan, setup, create)
-  planSchema(root, plan, setup)
+  planDashboard(root, plan, setup, create)
+  if (shared) planSchema(root, plan, setup)
   plan.next.push('npx ossia doctor', 'npx ossia split <component> --goal <goal>')
   return plan
 }
@@ -65,7 +76,36 @@ export function applyPlan(root: string, plan: Plan) {
 
 type Create = (path: string, content: string) => void
 
-function planServer(plan: Plan, setup: Setup, server: string, create: Create) {
+/** ossia's own connection: a separate user that can only use the ossia schema. */
+function planOwnDatabase(plan: Plan, { dialect, dependencies, ext }: Setup): ServerCode {
+  const has = (name: string) => dependencies.includes(name)
+  const driver = dialect === 'mysql' ? 'mysql2' : has('pg') ? 'pg' : 'postgres'
+  if (!has(driver)) plan.next.push(`npm install ${driver}`)
+  if (driver === 'pg' && ext === 'ts' && !has('@types/pg')) plan.next.push('npm install -D @types/pg')
+  plan.next.push('npx ossia database --apply')
+
+  const { imports, client } = {
+    pg: {
+      imports: [`import { fromPg } from 'ossia/pg'`, `import { Pool } from 'pg'`],
+      client: 'fromPg(new Pool({ connectionString: url, max: 3 }))',
+    },
+    postgres: {
+      imports: [`import { fromPg } from 'ossia/pg'`, `import postgres from 'postgres'`],
+      client: 'fromPg(postgres(url, { max: 3 }))',
+    },
+    mysql2: {
+      imports: [`import { createPool } from 'mysql2/promise'`, `import { fromMysql } from 'ossia/mysql'`],
+      client: 'fromMysql(createPool({ uri: url, connectionLimit: 3 }))',
+    },
+  }[driver]
+  return {
+    imports: [...imports, `import { createOssia, ownDatabase } from 'ossia/server'`],
+    database: `ownDatabase((url) => ${client})`,
+  }
+}
+
+/** The project's own client, with ossia's tables among its own. */
+function planSharedDatabase(plan: Plan, setup: Setup, server: string): ServerCode {
   const adapters = {
     drizzle: {
       name: 'fromDrizzle',
@@ -103,21 +143,54 @@ function planServer(plan: Plan, setup: Setup, server: string, create: Create) {
       code: `import { ${client.name} } from '${importPath(setup, server, client.file)}'`,
     })
   }
-  create(
-    server,
-    `import { ${adapter.name} } from '${adapter.from}'
-import { createOssia } from 'ossia/server'
-import { ${client.name} } from '${importPath(setup, server, client.file)}'
-import config from '${importPath(setup, server, 'ossia.json')}'
+  return {
+    imports: [
+      `import { ${adapter.name} } from '${adapter.from}'`,
+      `import { createOssia } from 'ossia/server'`,
+      `import { ${client.name} } from '${importPath(setup, server, client.file)}'`,
+    ],
+    database: adapter.call(client.name),
+  }
+}
+
+const serverPath = (setup: Setup) => setup.server ?? `${setup.base}ossia.server.${setup.ext}`
+
+interface ServerCode {
+  imports: string[]
+  database: string
+}
+
+function serverFile(setup: Setup, { imports, database }: ServerCode): string {
+  return `${imports.join('\n')}
+import config from '${importPath(setup, serverPath(setup), 'ossia.json')}'
 
 export const ossia = createOssia({
   config,
-  database: ${adapter.call(client.name)},
+  database: ${database},
+  // Who may see results at /ossia. Without this, they only show in development.
+  // authorize: async () => (await getUser())?.role === 'admin',
 })
 
 export const { track } = ossia
-`,
-  )
+`
+}
+
+/** A page that shows results, unless the project already has one. */
+function planDashboard(root: string, plan: Plan, setup: Setup, create: Create) {
+  if (setup.dashboard) return
+  const path = `${setup.base}app/ossia/page.${setup.ext === 'ts' ? 'tsx' : 'jsx'}`
+  const content = `import { Dashboard } from 'ossia/dashboard'
+import { ossia } from '${importPath(setup, path, serverPath(setup))}'
+
+export const metadata = { title: 'Test results', robots: { index: false } }
+
+export default function Page() {
+  return <Dashboard ossia={ossia} />
+}
+`
+  const layout = ['tsx', 'jsx', 'js'].some((ext) => existsSync(join(root, setup.base, `app/layout.${ext}`)))
+  if (layout) create(path, content)
+  else plan.manual.push({ title: 'Add a page for results, under one of your root layouts', code: content })
 }
 
 function planProxy(root: string, plan: Plan, setup: Setup, create: Create) {

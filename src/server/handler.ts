@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
+import type { Report } from '../core/report.ts'
 import { decode, HEADER, type Identity } from './identity.ts'
 
 const MAX_BYTES = 2_048
@@ -8,12 +10,14 @@ interface Actions {
   goal(identity: Identity, goal: string, testId?: string): Promise<unknown>
   stop(id: string): Promise<void>
   may(): Promise<boolean>
+  reports(filter: { id?: string; version?: number }): Promise<Report[]>
   onError(error: unknown): void
 }
 
-/** Receives events from the browser, and the dashboard's "stop" button. */
+/** Receives events from the browser and the dashboard's "stop" button, and sends results to `ossia report --url`. */
 export function createHandler(actions: Actions) {
   return async (request: Request): Promise<Response> => {
+    if (request.method === 'GET') return results(request)
     if (!isSameOrigin(request)) return reply(403, 'Requests must come from this site')
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BYTES) return reply(413, 'Too large')
     const body = await request.text()
@@ -26,6 +30,19 @@ export function createHandler(actions: Actions) {
     } catch (error) {
       actions.onError(error)
       return reply(503, 'Could not record this')
+    }
+  }
+
+  async function results(request: Request) {
+    if (!hasToken(request)) return reply(401, 'The token is missing or wrong')
+    const query = new URL(request.url).searchParams
+    const [id, version] = [query.get('test') ?? undefined, Number(query.get('version')) || undefined]
+    try {
+      const reports = await actions.reports({ id, version })
+      return Response.json(reports, { headers: { 'cache-control': 'no-store' } })
+    } catch (error) {
+      actions.onError(error)
+      return reply(503, 'The results could not be read from the database')
     }
   }
 
@@ -56,6 +73,15 @@ export function createHandler(actions: Actions) {
     await actions.stop(id)
     return new Response(null, { status: 303, headers: { location: request.headers.get('referer') ?? '/' } })
   }
+}
+
+/** Only someone who knows `OSSIA_TOKEN` can read results this way. Nobody can if it is not set. */
+function hasToken(request: Request): boolean {
+  const token = process.env.OSSIA_TOKEN
+  const given = request.headers.get('authorization')?.replace(/^Bearer /i, '')
+  if (!token || !given) return false
+  const digest = (text: string) => createHash('sha256').update(text).digest()
+  return timingSafeEqual(digest(token), digest(given))
 }
 
 function parse(body: string): Record<string, unknown> {

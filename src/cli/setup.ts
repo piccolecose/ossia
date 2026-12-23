@@ -16,6 +16,8 @@ export interface Setup {
   hasApp: boolean
   nextVersion?: string
   orm: Orm
+  /** Names of installed packages. */
+  dependencies: string[]
   dialect: Dialect
   /** Existing files, by the job they do. */
   nextConfig?: string
@@ -24,6 +26,7 @@ export interface Setup {
   middleware?: string
   server?: string
   route?: string
+  dashboard?: string
   /** Where the project creates its database client. */
   client?: { file: string; name: string }
   /** What `@/` points at, such as `src/`. */
@@ -46,12 +49,14 @@ export function readSetup(root: string): Setup {
     hasApp: existsSync(join(root, base, 'app')),
     nextVersion: readVersion(root, 'next'),
     orm,
+    dependencies: Object.keys(dependencies),
     dialect: readDialect(root, orm, dependencies),
     nextConfig: first('next.config.ts', 'next.config.mts', 'next.config.mjs', 'next.config.js'),
     proxy: first(`${base}proxy.ts`, `${base}proxy.js`),
     middleware: first(`${base}middleware.ts`, `${base}middleware.js`),
     server: containing(/\bcreateOssia\s*\(/),
     route: first(`${base}app/api/ossia/route.ts`, `${base}app/api/ossia/route.js`),
+    dashboard: containing(/['"]ossia\/dashboard['"]/),
     client: findClient(root, sources, orm),
     alias: /"@\/\*"\s*:\s*\[\s*"(?:\.\/)?([^"*]*)\*"/.exec(
       read(root, typed ? 'tsconfig.json' : 'jsconfig.json') ?? '',

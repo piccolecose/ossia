@@ -1,10 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fromSqlite } from '../src/adapters/sqlite.ts'
-import { sqlSchema } from '../src/cli/schema.ts'
 import { assign, unitKey } from '../src/core/assign.ts'
 import { DAY } from '../src/core/report.ts'
 import { createOssia } from '../src/server/index.tsx'
+import { sqlSchema } from '../src/server/tables.ts'
 
 const requestHeaders = vi.hoisted(() => ({ current: new Headers() }))
 const jar = vi.hoisted(() => ({ set: vi.fn(), delete: vi.fn() }))
@@ -223,5 +223,42 @@ describe('privacy', () => {
     expect(rows('events')).toHaveLength(1)
     await ossia.forget({ account: 'acme' })
     expect(rows('events')).toEqual([])
+  })
+})
+
+describe('results over HTTPS', () => {
+  const read = (path = '', token?: string) =>
+    start().handler(
+      new Request(`https://example.com/api/ossia${path}`, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      }),
+    )
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('needs the token, and works for nobody until there is one', async () => {
+    for (const token of [undefined, '', 'undefined', 'secret']) {
+      expect((await read('', token)).status).toBe(401)
+    }
+    vi.stubEnv('OSSIA_TOKEN', 'secret')
+    for (const token of [undefined, '', 'Secret', 'secret2']) {
+      expect((await read('', token)).status).toBe(401)
+    }
+    expect((await read('', 'secret')).status).toBe(200)
+  })
+
+  it('sends one test or all of them, and is not cached', async () => {
+    vi.stubEnv('OSSIA_TOKEN', 'secret')
+    await start().handler(post({ id: 'card', version: 1 }))
+    const all = await read('', 'secret')
+    expect(all.headers.get('cache-control')).toBe('no-store')
+    expect(await all.json()).toMatchObject([{ id: 'card', version: 1 }])
+    expect(await (await read('?test=card&version=2', 'secret')).json()).toEqual([])
+  })
+
+  it('says when the database cannot be read', async () => {
+    vi.stubEnv('OSSIA_TOKEN', 'secret')
+    db.close()
+    expect((await read('', 'secret')).status).toBe(503)
+    expect(onError).toHaveBeenCalled()
   })
 })

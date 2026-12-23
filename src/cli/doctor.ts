@@ -1,8 +1,8 @@
 import { Problem } from '../generate/problem.ts'
 import { generate, read } from '../generate/project.ts'
-import { type Connection, connect } from './database.ts'
+import { tableNames } from '../server/tables.ts'
+import { type Connection, connect, loadEnv } from './database.ts'
 import { findProxyProblem } from './proxy.ts'
-import { tableNames } from './schema.ts'
 import { readSetup, type Setup } from './setup.ts'
 
 export interface Check {
@@ -27,7 +27,7 @@ export async function runDoctor(root: string, url?: string): Promise<Check[]> {
     check('Events route', contains(setup.route, '.handler'), 'Run `npx ossia init`.'),
     checkProxy(root, setup),
     check('Next.js config uses withOssia', contains(setup.nextConfig, 'withOssia'), 'Run `npx ossia init`.'),
-    await checkDatabase(root, url),
+    await checkDatabase(root, contains(setup.server, 'ownDatabase'), url),
   ]
 }
 
@@ -52,8 +52,13 @@ function checkFiles(root: string): Check {
   }
 }
 
-async function checkDatabase(root: string, url?: string): Promise<Check> {
+async function checkDatabase(root: string, own: boolean, url?: string): Promise<Check> {
   const name = 'Database tables'
+  const noTables = own
+    ? 'Set OSSIA_DATABASE_URL. `npx ossia database` creates one.'
+    : 'Run your migrations to add the ossia tables.'
+  loadEnv(root)
+  if (own && !url && !process.env.OSSIA_DATABASE_URL) return { name, ok: false, fix: noTables }
   let connection: Connection | undefined
   try {
     connection = await connect(root, url)
@@ -61,7 +66,7 @@ async function checkDatabase(root: string, url?: string): Promise<Check> {
     return { name, ok: true }
   } catch (error) {
     const missing = /exist|no such table/i.test(String(error))
-    return { name, ok: false, fix: missing ? 'Run your migrations to add the ossia tables.' : explain(error) }
+    return { name, ok: false, fix: missing ? noTables : explain(error) }
   } finally {
     await connection?.close()
   }
