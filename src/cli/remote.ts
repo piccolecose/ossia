@@ -1,5 +1,6 @@
 import type { Report } from '../core/report.ts'
 import { Problem } from '../generate/problem.ts'
+import { MIN_TOKEN } from '../server/handler.ts'
 
 /** Read results from a deployed app, for people who cannot reach its database. */
 export async function fetchReports(
@@ -16,6 +17,12 @@ export async function fetchReports(
   }
   if (!token) {
     throw new Problem('OSSIA_TOKEN is not set', 'Use the same value here and where the app runs.')
+  }
+  if (token.length < MIN_TOKEN) {
+    throw new Problem(
+      `OSSIA_TOKEN needs at least ${MIN_TOKEN} characters`,
+      'Make one with `openssl rand -hex 32`.',
+    )
   }
   if (id) url.searchParams.set('test', id)
   if (version) url.searchParams.set('version', String(version))

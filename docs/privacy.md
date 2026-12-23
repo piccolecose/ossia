@@ -10,11 +10,17 @@ This page describes what ossia does. It isn't legal advice.
 | Your database | A hash of that ID, the variant, and the goals reached with their times | Until every test running at the time has finished |
 | Your database | Daily totals for each variant | Until you delete them |
 
-ossia doesn't store IP addresses, browser details, page addresses, names or email addresses. If you test by account, it stores a hash of the account ID. Nothing leaves your servers.
+ossia doesn't store IP addresses, browser details, page addresses, names or email addresses. If you test by account, it stores a hash of the account ID. Someone with your database could work out which account that is by hashing your account IDs. Nothing leaves your servers.
 
 The cookie is only set while you have a visitor test. ossia ignores crawlers.
 
 When a test finishes, ossia saves the totals and deletes the individual rows. This happens while your site has traffic. On a quiet site, run `npx ossia prune` on a schedule.
+
+## What other people can see
+
+- **Visitors** get their variant and the names of your tests. For Client Components, the browser may download both variants. Don't put a secret in a test's name.
+- **Results** are closed in production until you set `authorize` or `OSSIA_TOKEN`. Both only show totals. In `next dev`, the results page is open.
+- **Logs** get errors. ossia keeps database addresses, passwords and tokens out of its own messages, but passes on what your database driver says.
 
 ## Letting people opt out
 
@@ -35,15 +41,36 @@ This deletes the person's rows, and shows them variant A from then on. The cooki
 
 ## Do I need a consent banner?
 
-It depends on where your visitors are.
+**In the UK, France and California: not for ossia**, if you use it as described here. Other cookies on your site may still need one. This is where that comes from:
 
-- **UK:** the ICO describes an exception for cookies used only for statistics about how a service is used, in order to improve it. It expects results to be aggregated, individual records not to be kept, and people to be told and given a simple way to object. ossia is designed to fit that. You need to add the notice and the opt-out.
-- **EU:** rules differ by country, and some regulators exempt limited audience measurement. Check the ones that apply to you.
-- **California:** the law centres on telling people what you collect, and on opting out of its sale or sharing. ossia does neither.
+| Place | Grounds | Status |
+| --- | --- | --- |
+| UK | The [statistical purposes exception](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/), in paragraph 5 of Schedule A1 to PECR. The ICO lists A/B testing as likely to meet it | No consent |
+| France | The CNIL's [audience measurement exemption](https://www.cnil.fr/en/sheet-ndeg16-use-analytics-your-websites-and-applications), which names A/B testing | No consent |
+| California | The CCPA is about telling people, and letting them opt out of the sale or sharing of their data. ossia does neither | No consent |
+| Rest of the EU | [Article 5(3) of the ePrivacy Directive](https://eur-lex.europa.eu/eli/dir/2002/58/oj), as each country applies it. An exemption for all of the EU has been proposed, but isn't law | Check each country, or ask for consent |
 
-Using the results for anything else, such as advertising or decisions about individuals, would probably rule out an exception.
+The exceptions come with conditions. ossia takes care of some of them:
 
-If you ask for consent, pass the answer to the proxy. People who haven't agreed see A and get no cookie:
+| Condition | Who meets it |
+| --- | --- |
+| Used only for statistics about your own site | ossia, as long as you don't use its data for anything else |
+| Results are totals that identify nobody | ossia |
+| Individual records are deleted once they're counted | ossia |
+| Not shared, or combined with other data | ossia. Nothing leaves your servers |
+| A cookie that expires | ossia. 90 days, and France allows 13 months |
+| People are told | **You.** [Wording for your privacy page](#wording-for-your-privacy-page) |
+| People can say no, easily and for free | **You.** [Add the opt-out button](#letting-people-opt-out) |
+
+The exceptions stop applying if you use the data for advertising, or to make decisions about particular people.
+
+Until a test ends, the individual rows may count as personal data, even though the IDs are hashed. Under the UK and EU GDPR you need a lawful basis for that, which for this kind of use is usually legitimate interests. If you test by account, or save `visitor()` with an order, people are easier to identify, so take more care.
+
+This is our reading in December 2026, not legal advice. Ask a lawyer if you're unsure.
+
+### If you do ask for consent
+
+Pass the answer to the proxy. People who haven't agreed see A and get no cookie:
 
 ```ts
 export default ossiaProxy(config, {

@@ -241,6 +241,7 @@ describe('authorize', () => {
 })
 
 describe('results over HTTPS', () => {
+  const TOKEN = 'a-long-enough-secret'
   const read = (path = '', token?: string) =>
     start().handler(
       new Request(`https://example.com/api/ossia${path}`, {
@@ -250,29 +251,35 @@ describe('results over HTTPS', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('needs the token, and works for nobody until there is one', async () => {
-    for (const token of [undefined, '', 'undefined', 'secret']) {
+    for (const token of [undefined, '', 'undefined', TOKEN]) {
       expect((await read('', token)).status).toBe(401)
     }
-    vi.stubEnv('OSSIA_TOKEN', 'secret')
-    for (const token of [undefined, '', 'Secret', 'secret2']) {
+    vi.stubEnv('OSSIA_TOKEN', TOKEN)
+    for (const token of [undefined, '', TOKEN.toUpperCase(), `${TOKEN}2`]) {
       expect((await read('', token)).status).toBe(401)
     }
-    expect((await read('', 'secret')).status).toBe(200)
+    expect((await read('', TOKEN)).status).toBe(200)
+  })
+
+  it('refuses a token that could be guessed', async () => {
+    vi.stubEnv('OSSIA_TOKEN', 'test')
+    expect((await read('', 'test')).status).toBe(401)
+    expect(String(onError.mock.lastCall)).toContain('at least 16 characters')
   })
 
   it('sends one test or all of them, and is not cached', async () => {
-    vi.stubEnv('OSSIA_TOKEN', 'secret')
+    vi.stubEnv('OSSIA_TOKEN', TOKEN)
     await start().handler(post({ id: 'card', version: 1 }))
-    const all = await read('', 'secret')
+    const all = await read('', TOKEN)
     expect(all.headers.get('cache-control')).toBe('no-store')
     expect(await all.json()).toMatchObject([{ id: 'card', version: 1 }])
-    expect(await (await read('?test=card&version=2', 'secret')).json()).toEqual([])
+    expect(await (await read('?test=card&version=2', TOKEN)).json()).toEqual([])
   })
 
   it('says when the database cannot be read', async () => {
-    vi.stubEnv('OSSIA_TOKEN', 'secret')
+    vi.stubEnv('OSSIA_TOKEN', TOKEN)
     db.close()
-    expect((await read('', 'secret')).status).toBe(503)
+    expect((await read('', TOKEN)).status).toBe(503)
     expect(onError).toHaveBeenCalled()
   })
 })

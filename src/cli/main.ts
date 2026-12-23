@@ -6,7 +6,7 @@ import { closesAt, type Report } from '../core/report.ts'
 import { detectable } from '../core/stats.ts'
 import { promote, split } from '../generate/edit.ts'
 import { Problem } from '../generate/problem.ts'
-import { findRoot, generate, readProject, variantPaths } from '../generate/project.ts'
+import { findRoot, generate, read, readProject, variantPaths } from '../generate/project.ts'
 import { watchProject } from '../generate/watch.ts'
 import { dialectOf } from '../server/own.ts'
 import { readReports } from '../server/reports.ts'
@@ -56,13 +56,13 @@ const commands: Record<string, Command> = {
       yes: flag('Apply without asking'),
       'dry-run': flag('Show the changes only'),
       dialect: value('postgres, mysql or sqlite'),
-      shared: flag('Put the tables among your own, using your own client and migrations'),
-      orm: value('With --shared: drizzle, prisma or none'),
+      orm: value('drizzle, prisma or none'),
+      'own-user': flag('Connect as a separate database user, for extra security'),
     },
     async run({ flags }) {
       const root = process.cwd()
       const plan = planInit(root, {
-        shared: flags.shared === true,
+        ownUser: flags['own-user'] === true,
         orm: oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']),
         dialect: oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']),
       })
@@ -93,9 +93,10 @@ const commands: Record<string, Command> = {
       const root = findRoot(process.cwd())
       loadEnv(root)
       const admin = process.env.DATABASE_URL
+      const setup = readSetup(root)
       const dialect =
-        oneOf('dialect', flags.dialect, ['postgres', 'mysql']) ??
-        (admin ? dialectOf(admin) : readSetup(root).dialect)
+        oneOf('dialect', flags.dialect, ['postgres', 'mysql']) ?? (admin ? dialectOf(admin) : setup.dialect)
+      const usesOwn = setup.server && read(root, setup.server)?.includes('ownDatabase')
       const { sql, url } = planAccount(dialect, text(flags.name) ?? 'ossia', admin)
       const setting = `OSSIA_DATABASE_URL=${url}`
       if (!flags.apply) {
@@ -113,6 +114,11 @@ const commands: Record<string, Command> = {
       const lines = [
         'Created a user and schema for ossia. Put this in .env.local, and keep it secret:',
         `\n${setting}\n`,
+        ...(usesOwn
+          ? []
+          : [
+              'ossia.server.ts still uses your own client. `npx ossia init --own-user` shows what to change.\n',
+            ]),
         'Then run `npx ossia doctor`, which creates the tables.',
       ]
       return { data: { sql, url, applied: true }, text: lines.join('\n') }
@@ -437,6 +443,7 @@ try {
     error instanceof Problem ? error : { message: (error as Error).message, fix: undefined }
   if (json) console.log(JSON.stringify({ error: message, fix }, null, 2))
   else console.error(`✗ ${message}${fix ? `\n  ${fix}` : ''}`)
-  if (!(error instanceof Problem) && process.env.OSSIA_DEBUG) console.error(error)
+  // Only the stack, because an error about an address can also hold the password.
+  if (!(error instanceof Problem) && process.env.OSSIA_DEBUG) console.error((error as Error).stack)
   process.exitCode = 1
 }

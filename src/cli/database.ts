@@ -60,7 +60,11 @@ export async function open(root: string, url: string): Promise<Connection> {
   }
   const file = resolve(root, url.replace(/^(file|sqlite):(\/\/)?/, ''))
   if (!existsSync(file)) {
-    throw new Problem(`There is no database at ${file}`, 'Use a postgres:, mysql: or file: address.')
+    // The address may be a mistyped one with a password in it, so do not repeat it.
+    throw new Problem(
+      'The database address is not one ossia can use',
+      'It starts with postgres:, mysql: or file:, and a file has to exist.',
+    )
   }
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(file)

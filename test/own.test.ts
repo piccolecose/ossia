@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { createPool } from 'mysql2/promise'
 import pg from 'pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -113,6 +114,17 @@ it('says what is missing, connects late, and recovers', async () => {
   expect(connect).not.toHaveBeenCalled()
   vi.stubEnv('OSSIA_DATABASE_URL', PG)
   expect(await own.query('select 1 as one', [])).toEqual([{ one: 1 }])
+})
+
+it('keeps the password out of the log when the address is wrong', async () => {
+  for (const url of ['mysql://me:hunter2@db.test:99999/app', 'db.test hunter2']) {
+    vi.stubEnv('OSSIA_DATABASE_URL', url)
+    const error = await ownDatabase(connectMysql)
+      .query('select 1', [])
+      .catch((error: unknown) => error)
+    expect(inspect(error)).toContain('OSSIA_DATABASE_URL')
+    expect(inspect(error)).not.toContain('hunter2')
+  }
 })
 
 describe('planAccount', () => {

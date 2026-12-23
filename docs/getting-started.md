@@ -19,25 +19,28 @@ npx ossia init
 | `src/app/api/ossia/route.ts` | Receives events from the browser |
 | `src/app/ossia/page.tsx` | Shows results, at `/ossia` |
 | `next.config.ts` | Keeps generated files up to date |
+| Your database schema | Three tables for ossia |
 
-It won't rewrite an existing `proxy.ts`. It prints the code to add instead.
+ossia uses the database client your app already has. If `init` can't find it, it tells you which line to change. It won't rewrite an existing `proxy.ts` either. It prints the code to add instead.
 
-## 2. Give ossia its own corner of your database
+## 2. Create the tables
+
+Run the command that `init` prints. For Drizzle, that's:
 
 ```sh
-npx ossia database --apply
+npx drizzle-kit generate && npx drizzle-kit migrate
 ```
 
-This uses your `DATABASE_URL` to create a user called `ossia`, with a schema of its own. ossia can't read your other tables, and you have no migrations to run, because it creates its own three tables.
-
-The command prints an `OSSIA_DATABASE_URL`. Put it in `.env.local`, then check everything:
+Then check everything:
 
 ```sh
 npx ossia doctor
 ```
 
-Leave out `--apply` to see the SQL and run it yourself. With SQLite, or to keep the tables among your own, [share your database](databases.md#sharing-your-database) instead.
+For extra security, we recommend giving ossia [its own database user](databases.md#extra-security-a-user-for-ossia), which can't see the rest of your data. You can do that now or later.
 
 ## 3. Run a test
 
 [Your first test](first-test.md) goes through one from start to finish.
+
+You probably [don't need a consent banner](privacy.md#do-i-need-a-consent-banner) for this. Do add a line to your privacy page, and a way to opt out.

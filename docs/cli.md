@@ -11,12 +11,12 @@ Add ossia to a project. Safe to run again.
 | `--dry-run` | Show the changes only |
 | `--yes` | Don't ask |
 | `--dialect` | `postgres`, `mysql` or `sqlite`, if the guess is wrong |
-| `--shared` | [Put the tables among your own](databases.md#sharing-your-database), with your own client and migrations |
-| `--orm` | With `--shared`: `drizzle`, `prisma` or `none`, if the guess is wrong |
+| `--orm` | `drizzle`, `prisma` or `none`, if the guess is wrong |
+| `--own-user` | Connect as [a separate database user](databases.md#extra-security-a-user-for-ossia), for extra security |
 
 ## `database`
 
-Give ossia [its own database user and schema](databases.md#a-user-and-schema-for-ossia). Prints the SQL and the `OSSIA_DATABASE_URL` to use. The password is new each time.
+Give ossia [its own database user and schema](databases.md#extra-security-a-user-for-ossia). Prints the SQL and the `OSSIA_DATABASE_URL` to use. The password is new each time.
 
 | Option | Meaning |
 | --- | --- |
@@ -78,7 +78,7 @@ See how small a change you could detect: `npx ossia plan --people 3000 --rate 4.
 
 ## `schema`
 
-Print the tables, for when you [share your database](databases.md#sharing-your-database). Accepts `--orm` and `--dialect`.
+Print the tables, to add to [your own schema](databases.md#use-the-client-you-have). Accepts `--orm` and `--dialect`.
 
 ## `prune`
 

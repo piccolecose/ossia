@@ -46,10 +46,9 @@ async function identify(
   units: { visitor: boolean; account: boolean },
   options: ProxyOptions,
 ): Promise<{ identity: Identity; newVisitor?: string }> {
-  if (process.env.NODE_ENV !== 'production') {
-    const force = request.nextUrl.searchParams.get('variant')
-    if (force === 'A' || force === 'B') return { identity: { force } }
-  }
+  // Safe on a live site: half of all visitors see each variant anyway, and nothing is recorded.
+  const force = request.nextUrl.searchParams.get('ossia')
+  if (force === 'A' || force === 'B') return { identity: { force } }
   const cookie = request.cookies.get(COOKIE)?.value
   if (process.env.OSSIA_OFF || cookie === OPTED_OUT || isCrawler(request)) return { identity: {} }
   if (options.consent && !(await attempt(options.consent, request))) return { identity: {} }

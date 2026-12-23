@@ -12,8 +12,8 @@ Needs Next.js 16 (App Router), React 19 and Node.js 22.13. Every command accepts
 - [Components](docs/components.md): what can be tested, and limits
 - [Goals](docs/goals.md): recording goals from the server, clicks and webhooks
 - [Results](docs/results.md): what the numbers mean, and how much traffic you need
-- [Privacy](docs/privacy.md): what is stored, opting out, consent
-- [Databases](docs/databases.md): ossia's own user and schema, or sharing yours through Drizzle, Prisma or a driver
+- [Privacy](docs/privacy.md): what is stored, opting out, and why no consent banner is needed in some places
+- [Databases](docs/databases.md): Drizzle, Prisma, pg, postgres, mysql2, SQLite, or a separate user for extra security
 - [Commands](docs/cli.md)
 - [Configuration](docs/configuration.md)
 - [Server API](docs/api.md)

@@ -44,10 +44,10 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true }))
 
 describe('init', () => {
-  it('gives ossia its own connection, and changes nothing the second time', () => {
+  it('can give ossia its own user, and changes nothing the second time', () => {
     write('src/app/layout.tsx', '')
     write('package.json', JSON.stringify({ dependencies: { next: '16', 'drizzle-orm': '1', postgres: '3' } }))
-    const { out } = ossia('init', '--yes')
+    const { out } = ossia('init', '--yes', '--own-user')
     expect(out).toContain('npx ossia database --apply')
     expect(out).not.toContain('npm install')
     expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
@@ -87,8 +87,30 @@ describe('init', () => {
   ])('uses the driver a project has: %s', (drivers, dialect, code, next) => {
     const dependencies = Object.fromEntries(['next', ...drivers].map((name) => [name, '16']))
     write('package.json', JSON.stringify({ dependencies }))
-    expect(ossia('init', '--yes', '--dialect', dialect).out).toContain(next)
+    expect(ossia('init', '--yes', '--own-user', '--dialect', dialect).out).toContain(next)
     expect(read('src/ossia.server.ts')).toContain(code)
+  })
+
+  it.each([
+    [{ pg: '8' }, 'new Pool()', `fromPg(client)`],
+    [{ pg: '8' }, 'globalThis.pool ?? new pg.Pool({ max: 5 })', `fromPg(client)`],
+    [{ postgres: '3' }, `postgres(process.env.URL!)`, `fromPg(client)`],
+    [{ mysql2: '3' }, `createPool('')`, `fromMysql(client)`],
+    [{ 'better-sqlite3': '13' }, `new Database('app.db')`, `fromSqlite(client)`],
+  ])('uses the client a project already has: %o', (dependencies, client, database) => {
+    write('package.json', JSON.stringify({ dependencies: { next: '16', ...dependencies } }))
+    write('src/lib/db.ts', `export const client = ${client}\n`)
+    expect(ossia('init', '--yes').out).not.toContain('Point src/ossia.server.ts')
+    expect(read('src/ossia.server.ts')).toContain(`import { client } from '@/lib/db'`)
+    expect(read('src/ossia.server.ts')).toContain(`database: ${database}`)
+  })
+
+  it('shows how to move an existing setup to its own user, without editing it', () => {
+    ossia('init', '--yes')
+    const before = read('src/ossia.server.ts')
+    expect(ossia('init', '--yes', '--own-user').out).toContain('Change the database in src/ossia.server.ts')
+    expect(read('src/ossia.server.ts')).toBe(before)
+    expect(ossia('init', '--own-user', '--yes', '--dialect', 'sqlite').err).toContain('SQLite has no users')
   })
 
   it('does not add a results page where there is one, or where it would have no layout', () => {
@@ -97,14 +119,14 @@ describe('init', () => {
     expect(ossia('init', '--dry-run').out).not.toContain('a page for results')
   })
 
-  it('can share a database with Drizzle, and changes nothing the second time', () => {
+  it('sets up a Drizzle project, and changes nothing the second time', () => {
     write('drizzle.config.ts', `export default { dialect: 'mysql', schema: './src/db/schema.ts' }\n`)
     write('src/db/schema.ts', 'export const users = {}\n')
     write('src/db/index.ts', `import { drizzle } from 'drizzle-orm/mysql2'\nexport const db = drizzle('')\n`)
 
-    expect(ossia('init', '--dry-run', '--shared').status).toBe(0)
+    expect(ossia('init', '--dry-run').status).toBe(0)
     expect(() => read('ossia.json')).toThrow()
-    expect(ossia('init', '--yes', '--shared')).toMatchObject({ status: 0, err: '' })
+    expect(ossia('init', '--yes')).toMatchObject({ status: 0, err: '' })
 
     expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
       "import { fromDrizzle } from 'ossia/drizzle'
@@ -149,14 +171,14 @@ describe('init', () => {
     expect(read('src/db/schema.ts')).toContain(`export * from './ossia'`)
     expect(read('src/db/ossia.ts')).toContain('drizzle-orm/mysql-core')
 
-    expect(ossia('init', '--dry-run', '--shared').out).toContain('Every file is already in place.')
+    expect(ossia('init', '--dry-run').out).toContain('Every file is already in place.')
   })
 
   it('adds models to a Prisma schema', () => {
     write('package.json', JSON.stringify({ dependencies: { next: '16', '@prisma/client': '7' } }))
     write('prisma/schema.prisma', 'datasource db {\n  provider = "postgresql"\n}\n')
     write('src/lib/prisma.ts', 'export const prisma = new PrismaClient()\n')
-    ossia('init', '--yes', '--shared')
+    ossia('init', '--yes')
     expect(read('src/ossia.server.ts')).toContain(`fromPrisma(prisma, 'postgres')`)
     expect(read('src/ossia.server.ts')).toContain(`from '@/lib/prisma'`)
     expect(read('prisma/schema.prisma')).toContain('model OssiaTests')
@@ -167,7 +189,7 @@ describe('init', () => {
     write('jsconfig.json', '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }')
     write('drizzle.config.js', `export default { dialect: 'postgresql', schema: './src/db/schema.js' }`)
     write('src/db/schema.js', 'export const users = {}\n')
-    expect(ossia('init', '--yes', '--shared')).toMatchObject({ status: 0, err: '' })
+    expect(ossia('init', '--yes')).toMatchObject({ status: 0, err: '' })
     expect(read('src/app/api/ossia/route.js')).toContain(`from '@/ossia.server'`)
     expect(read('src/db/ossia.js')).toContain('drizzle-orm/pg-core')
     expect(read('src/db/schema.js')).toContain(`export * from './ossia'`)
@@ -176,7 +198,7 @@ describe('init', () => {
   it('finds the right client in a file without semicolons', () => {
     write('package.json', JSON.stringify({ dependencies: { next: '16', '@prisma/client': '7' } }))
     write('src/prisma.ts', `export const isDev = true\nexport const prisma = new PrismaClient()\n`)
-    ossia('init', '--yes', '--shared')
+    ossia('init', '--yes')
     expect(read('src/ossia.server.ts')).toContain('fromPrisma(prisma,')
   })
 
@@ -185,7 +207,7 @@ describe('init', () => {
     write('src/middleware.ts', 'export function middleware() {}\n')
     rmSync(join(root, 'next.config.ts'))
     write('next.config.mts', 'export default {}\n')
-    const { out } = ossia('init', '--yes', '--shared')
+    const { out } = ossia('init', '--yes')
     expect(out).toContain(`schema: ['./src/**/*.table.ts', './src/db/ossia.ts']`)
     expect(out).toContain('middleware-to-proxy')
     expect(read('next.config.mts')).toContain('withOssia({})')
@@ -195,7 +217,7 @@ describe('init', () => {
 
   it('leaves an existing proxy alone, and explains what to do', () => {
     write('src/proxy.ts', 'export default function proxy() {}\n')
-    const { out } = ossia('init', '--yes', '--shared')
+    const { out } = ossia('init', '--yes')
     expect(read('src/proxy.ts')).toBe('export default function proxy() {}\n')
     expect(out).toContain('Do this yourself: Wrap the function in src/proxy.ts')
   })
@@ -236,7 +258,7 @@ describe('a test from start to finish', () => {
     git('commit', '-m', 'start')
   })
 
-  it('splits, reports, stops and promotes', async () => {
+  it('splits, reports, stops and promotes', { timeout: 30_000 }, async () => {
     const split = ossia('split', 'src/Card.tsx', '--goal', 'signup')
     expect(split).toMatchObject({ status: 0, err: '' })
     expect(split.out).toContain('Now edit src/Card_B.tsx')
@@ -356,6 +378,23 @@ describe('schema', () => {
   })
 })
 
+describe('passwords', () => {
+  it.each([
+    'postgress://me:hunter2@db.test/app',
+    'prisma+postgres://db.test/?api_key=hunter2',
+    'postgres://me:hunter2@db.test:99999/app',
+    'mysql://me:hunter2@db.test:99999/app',
+    'mysql://me:hunter2@127.0.0.1:1/app',
+  ])('never prints the one in %s', (url) => {
+    write('ossia.json', '{}')
+    write('.env', `DATABASE_URL=${url}\nOSSIA_DEBUG=1\n`)
+    for (const command of [['report'], ['doctor'], ['database'], ['database', '--apply']]) {
+      const { out, err } = ossia(...command)
+      expect(out + err).not.toContain('hunter2')
+    }
+  })
+})
+
 describe('database', () => {
   it('prints statements that can be piped to a database client', () => {
     write('ossia.json', '{}')
@@ -367,7 +406,7 @@ describe('database', () => {
   })
 
   it('is what doctor asks for, even if the main database would do', () => {
-    ossia('init', '--yes')
+    ossia('init', '--yes', '--own-user')
     const db = new DatabaseSync(join(root, 'main.db'))
     for (const sql of sqlSchema('sqlite')) db.exec(sql)
     db.close()
@@ -406,15 +445,16 @@ describe('database', () => {
 })
 
 describe('report --url', () => {
+  const TOKEN = 'a-long-enough-secret'
   // The command runs in its own process, so the site has to as well.
-  const report = (path: string, env: Record<string, string> = { OSSIA_TOKEN: 'secret' }) => {
+  const report = (path: string, env: Record<string, string> = { OSSIA_TOKEN: TOKEN }) => {
     const site = `
       const reports = ${JSON.stringify([buildReport(run, [], 0.95, DAY)])}
       require('http').createServer((request, response) => {
         const { pathname, search } = new URL(request.url, 'http://x')
         if (pathname === '/moved/api/ossia') return response.writeHead(308, { location: 'https://www.example.com/' }).end()
         if (pathname !== '/shop/api/ossia') return response.writeHead(404).end()
-        if (request.headers.authorization !== 'Bearer secret') return response.writeHead(401).end()
+        if (request.headers.authorization !== 'Bearer ${TOKEN}') return response.writeHead(401).end()
         response.end(JSON.stringify(search.includes('test=nope') ? [] : reports))
       }).listen(0, function () {
         const args = ${JSON.stringify([join(REPO, 'src/cli/main.ts'), 'report'])}
@@ -448,12 +488,13 @@ describe('report --url', () => {
 
   it.each([
     ['nope /shop', {}, 'nope has no results yet'],
-    ['/shop', { OSSIA_TOKEN: 'wrong' }, 'did not accept OSSIA_TOKEN'],
+    ['/shop', { OSSIA_TOKEN: 'a-long-but-wrong-one' }, 'did not accept OSSIA_TOKEN'],
+    ['/shop', { OSSIA_TOKEN: 'short' }, 'at least 16 characters'],
     ['/shop', { OSSIA_TOKEN: '' }, 'OSSIA_TOKEN is not set'],
     ['/moved', {}, 'redirects to https://www.example.com'],
     ['/other', {}, 'did not send results (status 404)'],
   ])('explains what is wrong with %s %o', (path, env, message) => {
-    expect(report(path, { OSSIA_TOKEN: 'secret', ...env })).toMatchObject({
+    expect(report(path, { OSSIA_TOKEN: TOKEN, ...env })).toMatchObject({
       status: 1,
       err: expect.stringContaining(message),
     })

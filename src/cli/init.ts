@@ -25,7 +25,7 @@ export interface Plan {
 /** Work out what to add to a project, without changing anything. */
 export function planInit(
   root: string,
-  choice: { orm?: Orm; dialect?: Dialect; shared?: boolean } = {},
+  choice: { orm?: Orm; dialect?: Dialect; ownUser?: boolean } = {},
 ): Plan {
   const found = readSetup(root)
   const setup = { ...found, orm: choice.orm ?? found.orm, dialect: choice.dialect ?? found.dialect }
@@ -42,18 +42,22 @@ export function planInit(
     if (!existsSync(join(root, path))) plan.files.push({ path, action: 'create', content })
   }
   const server = serverPath(setup)
-  // SQLite has no users or schemas, and an existing server file has already chosen.
-  const shared = setup.server
-    ? !read(root, setup.server)?.includes('ownDatabase')
-    : choice.shared || setup.dialect === 'sqlite'
+  if (choice.ownUser && setup.dialect === 'sqlite') {
+    throw new Problem('SQLite has no users', 'Run `npx ossia init` without `--own-user`.')
+  }
+  const hasOwn = read(root, server)?.includes('ownDatabase') ?? false
+  const own = hasOwn || choice.ownUser === true
 
   create(
     'ossia.json',
     `${JSON.stringify({ $schema: './node_modules/ossia/schema.json', goals: {}, tests: {} }, null, 2)}\n`,
   )
   if (!setup.server) {
-    const code = shared ? planSharedDatabase(plan, setup, server) : planOwnDatabase(plan, setup)
+    const code = own ? planOwnDatabase(plan, setup) : planSharedDatabase(plan, setup, server)
     create(server, serverFile(setup, code))
+  } else if (own && !hasOwn) {
+    const code = serverFile(setup, planOwnDatabase(plan, setup))
+    plan.manual.push({ title: `Change the database in ${server}, keeping your own settings`, code })
   }
   create(
     `${setup.base}app/api/ossia/route.${setup.ext}`,
@@ -62,7 +66,7 @@ export function planInit(
   planProxy(root, plan, setup, create)
   planNextConfig(root, plan, setup, create)
   planDashboard(root, plan, setup, create)
-  if (shared) planSchema(root, plan, setup)
+  if (!own) planSchema(root, plan, setup)
   plan.next.push('npx ossia doctor', 'npx ossia split <component> --goal <goal>')
   return plan
 }

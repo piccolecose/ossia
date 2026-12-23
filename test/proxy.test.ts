@@ -85,11 +85,12 @@ describe('ossiaProxy', () => {
     expect(log).toHaveBeenCalledOnce()
   })
 
-  it('lets a developer choose a variant, but not in production', async () => {
-    const url = 'http://localhost/?variant=B'
-    expect((await visit({}, { url })).identity).toEqual({ force: 'B' })
+  it('lets anyone preview a variant, without setting a cookie', async () => {
     vi.stubEnv('NODE_ENV', 'production')
-    expect((await visit({}, { url })).identity?.force).toBeUndefined()
+    const { identity, cookie } = await visit({}, { url: 'http://localhost/?ossia=B' })
+    expect(identity).toEqual({ force: 'B' })
+    expect(cookie).toBeUndefined()
+    expect((await visit({}, { url: 'http://localhost/?ossia=C&variant=B' })).identity?.force).toBeUndefined()
   })
 
   describe('with an existing proxy', () => {

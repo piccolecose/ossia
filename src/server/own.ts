@@ -12,7 +12,12 @@ export function ownDatabase(connect: (url: string) => Database): Database {
   const open = async () => {
     const url = process.env.OSSIA_DATABASE_URL
     if (!url) throw new Error('OSSIA_DATABASE_URL is not set. `npx ossia database` explains how to get one.')
-    database ??= connect(url)
+    try {
+      database ??= connect(url)
+    } catch (error) {
+      // The original error can hold the whole address, password included, and this one will be logged.
+      throw new Error(`OSSIA_DATABASE_URL could not be used: ${(error as Error).message}`)
+    }
     ready ??= createTables(database).catch((error) => {
       ready = undefined
       throw error

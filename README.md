@@ -17,11 +17,11 @@ In a Next.js 16 project that uses the App Router:
 ```sh
 npm install ossia
 npx ossia init
-npx ossia database --apply
+npx drizzle-kit generate && npx drizzle-kit migrate
 npx ossia split src/components/Hero.tsx --goal signup
 ```
 
-`init` lists the files it will change, and asks before touching them. `database` creates a user that can only use its own schema, and prints an address to put in `.env.local`. [Other database setups](docs/databases.md) work too.
+`init` lists the files it will change, and asks before touching them. It uses the database client you already have. The third command creates three tables. It's for Drizzle, and `init` prints the right one for [Prisma or plain SQL](docs/databases.md).
 
 Now edit `Hero_B.tsx`, and record the goal where it happens:
 
@@ -68,10 +68,10 @@ Add `--json` to any of them for output that programs can read.
 ## Why ossia?
 
 - **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
-- **It can't touch your data.** ossia has its own database user and schema.
 - **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
 - **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
-- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. [Read about privacy](docs/privacy.md).
+- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. It's built to need [no consent banner in the UK, France or California](docs/privacy.md#do-i-need-a-consent-banner).
+- **It can be locked down.** Give ossia [its own database user](docs/databases.md#extra-security-a-user-for-ossia), and it can't see the rest of your data.
 
 Try something else if you need more than two variants, visual editing or targeting by audience.
 

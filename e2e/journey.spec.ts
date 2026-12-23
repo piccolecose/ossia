@@ -127,16 +127,15 @@ test('opting out deletes everything and stops measuring', async ({ page }) => {
   expect(enrolments()).toEqual([])
 })
 
-test('?variant=B works during development only, and records nothing', async ({ page }) => {
-  await page.goto('./?variant=B')
-  const variants = await tested(page)
-  if (test.info().project.name !== 'dev') {
-    await expect.poll(() => enrolments().length).toBe(3)
-    return
+test('?ossia=B previews a variant, and records nothing', async ({ page }) => {
+  for (const variant of ['A', 'B']) {
+    await page.goto(`./?ossia=${variant}`)
+    expect(await tested(page)).toEqual([variant, variant, variant])
   }
-  expect(variants).toEqual(['B', 'B', 'B'])
+  await page.getByRole('button', { name: 'Open the demo' }).click()
   await page.waitForTimeout(500)
   expect(enrolments()).toEqual([])
+  expect(goals()).toEqual([])
 })
 
 test('pages still work when the database does not', async ({ page }) => {
@@ -172,6 +171,8 @@ test('results can be read with the token, and only with it', async ({ page, requ
   await page.goto('./')
   await expect.poll(() => enrolments().length).toBe(3)
   expect((await request.get('./api/ossia')).status()).toBe(401)
-  const response = await request.get('./api/ossia?test=hero', { headers: { authorization: 'Bearer e2e' } })
+  const response = await request.get('./api/ossia?test=hero', {
+    headers: { authorization: 'Bearer e2e-token-for-tests' },
+  })
   expect(await response.json()).toMatchObject([{ id: 'hero', status: 'running' }])
 })

@@ -5,13 +5,13 @@
 ```ts
 export const ossia = createOssia({
   config,
-  database: ownDatabase((url) => fromPg(postgres(url, { max: 3 }))),
+  database: fromDrizzle(db),
   authorize: async () => (await getUser())?.role === 'admin',
   onError: (error) => logger.error(error),
 })
 ```
 
-`database` is [ossia's own connection](databases.md), or an adapter around yours. `authorize` decides who can see the dashboard and stop tests. Until you set it, they only work in development. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
+`database` is [an adapter around your client](databases.md), or `ownDatabase(…)` for a separate user. `authorize` decides who can see the dashboard and stop tests. Until you set it, they only work in development. `onError` receives anything that couldn't be recorded, and defaults to `console.error`.
 
 | Method | Use it to |
 | --- | --- |

@@ -105,11 +105,11 @@ export function drizzleSchemaPath(root: string): string | undefined {
 }
 
 function findClient(root: string, sources: string[], orm: Orm): Setup['client'] {
-  if (orm === 'none') return undefined
-  const pattern =
-    orm === 'drizzle'
-      ? /export\s+const\s+(\w+)[^=\n]*=[^;\n]*\bdrizzle\s*[(<]/
-      : /export\s+const\s+(\w+)[^=\n]*=(?:(?!\bexport\b)[^;])*?new\s+PrismaClient\b/
+  const pattern = {
+    drizzle: /export\s+const\s+(\w+)[^=\n]*=[^;\n]*\bdrizzle\s*[(<]/,
+    prisma: /export\s+const\s+(\w+)[^=\n]*=(?:(?!\bexport\b)[^;])*?new\s+PrismaClient\b/,
+    none: /export\s+const\s+(\w+)[^=\n]*=[^;\n]*(?:new\s+(?:\w+\.)?(?:Pool|DatabaseSync|Database)|\b(?:postgres|createPool))\s*[(<]/,
+  }[orm]
   for (const file of sources) {
     const name = pattern.exec(readFileSync(join(root, file), 'utf8'))?.[1]
     if (name) return { file, name }

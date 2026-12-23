@@ -45,7 +45,7 @@ Edit `Hero_B.tsx`:
 
 Change one idea at a time. If B also had a new button and a photo, you wouldn't know which of them made the difference.
 
-Run `next dev` and look at both: `/?variant=A` and `/?variant=B`. Visits like these aren't counted.
+Run `next dev` and look at both: `/?ossia=A` and `/?ossia=B`. Visits like these aren't counted. The same addresses work on your live site, so you can show them to colleagues.
 
 ## 3. Say when someone reaches the goal
 
@@ -64,7 +64,7 @@ export async function signUp(form: FormData) {
 
 `track` never throws, so it can't break a signup. You can also record [clicks, webhooks and more](goals.md). To test whether people leave straight away, use the built-in goal `engaged`, which needs no code.
 
-Try it: open the page without `?variant`, sign up, then look at `/ossia` on your development site. You should see one person and one signup.
+Try it: open the page without `?ossia`, sign up, then look at `/ossia` on your development site. You should see one person and one signup.
 
 ## 4. Put it live
 
@@ -72,7 +72,7 @@ Try it: open the page without `?variant`, sign up, then look at `/ossia` on your
 git add . && git commit -m "Test the hero headline"
 ```
 
-Commit all three files and `ossia.json`, then deploy as usual. If this is your first deploy with ossia, [set up production](production.md).
+Commit all three files and `ossia.json`, then deploy as usual. If this is your first deploy with ossia, [set up production](production.md) first.
 
 Half of your visitors now see each headline. Someone who comes back sees the same one again.
 

@@ -6,7 +6,7 @@ import { appFolder, type Mode, modes } from './modes.ts'
 
 const mode = process.argv[2] as Mode
 const cwd = appFolder(mode)
-const env = { ...process.env, MODE: mode, NEXT_TELEMETRY_DISABLED: '1', OSSIA_TOKEN: 'e2e' }
+const env = { ...process.env, MODE: mode, NEXT_TELEMETRY_DISABLED: '1', OSSIA_TOKEN: 'e2e-token-for-tests' }
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { cwd, env, stdio: 'inherit' })
 const next = join(import.meta.dirname, '../node_modules/.bin/next')

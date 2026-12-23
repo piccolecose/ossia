@@ -8,7 +8,7 @@ export const HEADER = 'x-ossia'
 export interface Identity {
   visitor?: string
   account?: string
-  /** Variant chosen by hand during development. */
+  /** Variant chosen by hand with `?ossia=B`. */
   force?: Variant
 }
 

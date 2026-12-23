@@ -16,6 +16,8 @@ Why ossia works the way it does, for contributors and the curious.
 
 **Individual rows are temporary.** `prune` writes daily totals to `ossia_tests.results` and then deletes the rows, a few at a time so that nothing else waits. Totals are saved first, so a crash can't lose them.
 
-**ossia has its own database user.** It can't reach your data, and your migrations don't have to know about it. Because nothing else uses the schema, ossia can create the tables itself.
+**ossia uses your database client, or its own user.** Your client is quickest to set up, and your migrations stay in charge of your schema. With its own user, ossia can't reach your data, and nothing else uses the schema, so it can create the tables itself.
+
+**Anyone can preview a variant.** Half of all visitors see each one, so `?ossia=B` reveals nothing new. It isn't called `?variant`, because shops often use that for products.
 
 **There are no dependencies.** The only third-party code is a parser, bundled into the command line tool and the Next.js plugin. None of it reaches your server bundle or the browser.

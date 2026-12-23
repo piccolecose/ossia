@@ -10,10 +10,10 @@ Full documentation is in `node_modules/ossia/docs`. Add `--json` to any command 
 ## Set up, if there is no `ossia.json`
 
 1. `npm install ossia`, then `npx ossia init --dry-run`. Show the user the changes.
-2. `npx ossia init --yes`, and make any changes it prints under "Do this yourself".
-3. `npx ossia database` prints SQL that gives ossia its own user and schema. Show the user. `--apply` runs it with `DATABASE_URL`: ask first, unless that is a local database. Put the `OSSIA_DATABASE_URL` it prints in `.env.local`, and never commit it.
-4. `npx ossia doctor`
-5. Tell the user that production needs its own `OSSIA_DATABASE_URL`, and an `OSSIA_TOKEN` to read results. See `docs/production.md`.
+2. `npx ossia init --yes`, make any changes it prints under "Do this yourself", and create the migration it names. Ask before running a migration against a shared database.
+3. `npx ossia doctor`
+4. Offer the user a separate database user for extra security: `docs/databases.md`. It prints a password, which must never be committed.
+5. Tell the user to add the privacy wording and the opt-out button from `docs/privacy.md`, and to set `OSSIA_TOKEN` in production to read results.
 
 ## Start a test
 
@@ -22,7 +22,7 @@ Full documentation is in `node_modules/ossia/docs`. Add `--json` to any command 
 3. `npx ossia split <file> --goal <goal>`
 4. Edit only the `_B` file. Keep its exports and props the same as A.
 5. For a new server goal, call `track('<goal>')` from `ossia.server.ts` after the action succeeds.
-6. Run the project's type checker, then `npx ossia check`. Look at B with `?variant=B` in development.
+6. Run the project's type checker, then `npx ossia check`. Look at B with `?ossia=B`, which works in every environment.
 
 ## Report results
 

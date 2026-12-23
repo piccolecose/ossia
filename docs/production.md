@@ -2,24 +2,21 @@
 
 ## Before the first deploy
 
-1. Create ossia's user in your production database. Either run the command against it:
+1. Run the migration on your production database, as you would for any other. If ossia has [its own user](databases.md#extra-security-a-user-for-ossia), create that instead, and set `OSSIA_DATABASE_URL` where your app runs:
 
    ```sh
    DATABASE_URL=postgres://admin:…@db.example.com/app npx ossia database --apply
    ```
 
-   Or run `npx ossia database`, and give the SQL to whoever looks after the database.
+2. Make a token for reading results with `openssl rand -hex 32`, and set it as `OSSIA_TOKEN` where your app runs. Keep it secret.
 
-2. Make up a token for reading results: `openssl rand -hex 32`.
+Neither variable is needed during `next build`. Later tests need no database changes.
 
-3. Set both where your app runs, as secrets:
+## Checking a variant on the live site
 
-   | Variable | Value |
-   | --- | --- |
-   | `OSSIA_DATABASE_URL` | The address from step 1 |
-   | `OSSIA_TOKEN` | The token from step 2 |
+Add `?ossia=B` to any address: `https://example.com/?ossia=B`. It works in every environment, for anyone with the link, and records nothing. It lasts for that one page.
 
-Neither is needed during `next build`. ossia creates its tables when the first person sees a test. Later tests need no database changes.
+This gives nothing away, because half of your visitors see each variant anyway. If a variant has to stay secret until launch, don't deploy it yet.
 
 ## Reading the results
 
@@ -52,7 +49,7 @@ This suits apps with no admin login, and coding agents. Add `--json` for data. W
 curl -H "Authorization: Bearer $OSSIA_TOKEN" https://example.com/api/ossia
 ```
 
-The token can only read totals. It can't stop a test or see individual people.
+The token can only read totals. It can't stop a test or see individual people. It's only sent over HTTPS.
 
 ### From the database
 
@@ -60,6 +57,18 @@ If you can reach it, `npx ossia report --database <address>` reads it directly.
 
 ## Staging and previews
 
-Give each environment its own user, so that their results don't mix. PostgreSQL shares users between the databases on a server, so choose another name: `npx ossia database --name ossia_staging`.
+Results go to whichever database the environment uses. To record nothing, set `OSSIA_OFF=1`. Everyone then sees A, and `?ossia=B` still works.
 
-To show everyone A and record nothing, set `OSSIA_OFF=1`.
+PostgreSQL shares users between the databases on a server. If staging and production are on the same one, give ossia's staging user another name: `npx ossia database --name ossia_staging`.
+
+## Leaving out your own team
+
+ossia can't tell who works for you, but your app may be able to. For example, if staff have a cookie:
+
+```ts
+export default ossiaProxy(config, {
+  consent: (request) => !request.cookies.has('staff'),
+})
+```
+
+They see A and aren't counted. Do this rather than skipping `track` for them. Otherwise they still count as people who saw the test and didn't reach the goal.

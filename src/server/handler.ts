@@ -3,6 +3,8 @@ import type { Report } from '../core/report.ts'
 import { decode, HEADER, type Identity } from './identity.ts'
 
 const MAX_BYTES = 2_048
+/** Short tokens can be guessed. */
+export const MIN_TOKEN = 16
 
 interface Actions {
   enrol(identity: Identity, event: { id: string; version: number; waited: number }): Promise<string>
@@ -34,7 +36,11 @@ export function createHandler(actions: Actions) {
   }
 
   async function results(request: Request) {
-    if (!hasToken(request)) return reply(401, 'The token is missing or wrong')
+    const token = process.env.OSSIA_TOKEN
+    if (token && token.length < MIN_TOKEN) {
+      actions.onError(new Error(`OSSIA_TOKEN needs at least ${MIN_TOKEN} characters`))
+    }
+    if (!hasToken(request, token)) return reply(401, 'The token is missing or wrong')
     const query = new URL(request.url).searchParams
     const [id, version] = [query.get('test') ?? undefined, Number(query.get('version')) || undefined]
     try {
@@ -76,10 +82,9 @@ export function createHandler(actions: Actions) {
 }
 
 /** Only someone who knows `OSSIA_TOKEN` can read results this way. Nobody can if it is not set. */
-function hasToken(request: Request): boolean {
-  const token = process.env.OSSIA_TOKEN
+function hasToken(request: Request, token: string | undefined): boolean {
   const given = request.headers.get('authorization')?.replace(/^Bearer /i, '')
-  if (!token || !given) return false
+  if (!token || token.length < MIN_TOKEN || !given) return false
   const digest = (text: string) => createHash('sha256').update(text).digest()
   return timingSafeEqual(digest(token), digest(given))
 }
