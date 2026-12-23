@@ -1,6 +1,6 @@
 # tossup: specification
 
-Draft 0.2 · 23 December 2026 · Working name (renaming before first publish is a find and replace)
+Draft 0.2 · 23 December 2026 · `tossup` is a placeholder and will be renamed
 
 `tossup` runs A/B tests on React components from inside your own Next.js app. Copy a component, change the copy, ship both, see which did better, keep one.
 
@@ -114,6 +114,7 @@ export const PricingCard = split('pricing-card', A.PricingCard, B.PricingCard)
 - **Bundle:** a client pair imported by a server component sends both variants to the browser. Server component pairs send neither. Documentation must say that B is not secret.
 - **Static routes** become dynamic when they contain a test. Choosing a variant is isolated in one module so that `proxy.ts` can later route to prerendered variants without changing wrappers.
 - **Off switch:** `TOSSUP_OFF=1` serves A and records nothing. Stopping a test means deploying. Visitors continue to be split until a variant is promoted, even after measurement ends.
+- **Seeing both versions:** in development, adding `?variant=B` to a URL forces that variant and records nothing. `proxy.ts` reads it and ignores it in production.
 - **Rolling deploys:** old and new pods may disagree briefly. Enrolments carry the test version so results are never mixed.
 - Crawlers that identify themselves get A and are not recorded.
 
@@ -260,6 +261,7 @@ For coding agents, ship `llms.txt`, a short `AGENTS.md` section that `init` offe
 | F1 | Split and promote default, named, kebab-case and page files | Original imports compile throughout and only one ordinary file remains |
 | F2 | Edited wrapper, missing variant, hand-written target | No source is lost and the message gives the fix |
 | F3 | Clean checkout, monorepo, Windows paths, both bundlers | Output is byte-identical and builds |
+| F4 | `?variant=B` in development and in production | Forces B and records nothing in development, has no effect in production |
 | R1 | First visit, refresh, navigation, second pod | Same variant, no hydration warning, no shared cached response |
 | R2 | Prefetch, Strict Mode, two tabs, remount | One enrolment, none from prefetch |
 | R3 | Cache Components on, `'use cache'` parent | First builds, second is reported by `check` |

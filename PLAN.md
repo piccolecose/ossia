@@ -7,8 +7,8 @@ What to build is in [SPEC.md](./SPEC.md). This file covers order, ownership and 
 | Phase | Work | Done when |
 |---|---|---|
 | 0 · Base | Package, CI, lint, licence (MIT), Next fixture app, shared types | CI is green on an empty package and enforces every rule below |
-| 1 · Slice | Split one component, assign, enrol, record a goal, report from the CLI, promote. SQLite only | F1 for a default export, R1, R2 and P1 pass in a real browser |
-| 2 · Contracts | Freeze the database interface, report format and manifest. Write the adapter test suite against SQLite | The suite passes and fails correctly when the adapter is deliberately broken |
+| 1 · Slice | Split one component, assign, enrol, record a goal, report from the CLI, promote. PostgreSQL through Drizzle | F1 for a default export, F4, R1, R2 and P1 pass in a real browser |
+| 2 · Contracts | Freeze the database interface, report format and manifest. Write the adapter test suite against PostgreSQL | The suite passes and fails correctly when the adapter is deliberately broken |
 | 3 · Parallel | The packages below | Each passes its own gate |
 | 4 · Real app | Install in a production Next app on Kubernetes, starting with an A/A test | An A/A test runs cleanly, then one real test completes |
 | 5 · Release | Docs, budgets measured, privacy wording reviewed, deletion pass | All tests in §10 pass |
@@ -19,13 +19,13 @@ Phases 0 to 2 are done by one lead, in sequence. They hold the decisions everyth
 
 | Package | Folder | Gate |
 |---|---|---|
-| PostgreSQL and MySQL | `src/db` | D1, D2 |
-| Drizzle and Prisma | `src/adapters` | D1 |
+| MySQL and SQLite | `src/db` | D1, D2 |
+| Prisma, plain drivers, Drizzle on MySQL and SQLite | `src/adapters` | D1 |
 | Generator edge cases | `src/generate` | F1, F2, F3 |
 | `init`, `doctor`, `uninstall` | `src/cli` | Snapshot runs on six sample projects |
 | Dashboard | `src/dashboard` | Matches CLI output, keyboard and screen reader checks |
 
-PostgreSQL and MySQL land before Drizzle and Prisma. The rest can run at the same time.
+MySQL and SQLite land before the adapters that use them. The rest can run at the same time.
 
 ## Delegation
 
@@ -67,6 +67,5 @@ fixtures/next-app/
 
 ## Open
 
-- Which database sits behind Drizzle in the first real app. That dialect goes first in phase 3.
 - Privacy position for EU countries other than France, and for California.
-- Final name.
+- Final name. `tossup` is rejected and stays only as a placeholder until one is chosen.
