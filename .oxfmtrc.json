@@ -6,5 +6,5 @@
   "sortImports": {
     "newlinesBetween": false
   },
-  "ignorePatterns": ["*.md", "pnpm-lock.yaml"]
+  "ignorePatterns": ["*.md", "pnpm-lock.yaml", ".release-please-manifest.json"]
 }
