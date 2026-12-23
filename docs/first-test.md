@@ -82,7 +82,11 @@ The test takes on new people for 28 days, then gives the last of them 7 days to 
 
 ## 6. Read the results
 
-Open `/ossia` on your site, or ask for them:
+Open `/ossia` on your site:
+
+<img src="./images/dashboard.png" width="760" alt="The results page at /ossia. It shows 1,489 people saw A and 1,511 saw B, signup rates of 12.16% and 16.55%, and suggests B.">
+
+Or ask for them from your computer:
 
 ```console
 $ npx ossia report hero --url https://example.com
