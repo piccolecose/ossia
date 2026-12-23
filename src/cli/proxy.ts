@@ -7,7 +7,9 @@ export const MATCHER = `['/', '/((?!_next/|.*\\\\..*).*)']`
 export function findProxyProblem(source: string): string | undefined {
   if (!source.includes('ossiaProxy')) return 'Run `npx ossia init` to see how to add it.'
   const { body } = parseSource(source).program
-  const named = body.flatMap((node) => (node.type === 'ExportNamedDeclaration' && node.declaration) || [])
+  const named = body.flatMap((node) =>
+    node.type === 'ExportNamedDeclaration' && node.declaration ? [node.declaration] : [],
+  )
 
   for (const declaration of named) {
     const text = source.slice(declaration.start ?? 0, declaration.end ?? 0)
@@ -44,9 +46,9 @@ function readMatchers(declarations: { declarations: { init?: Expression | null }
 /** A close enough reading of Next.js path patterns: groups, `:name`, `:name*` and `:name+`. */
 function covers(matcher: string, path: string): boolean {
   const pattern = matcher
-    .replace(/\/:\w+\*/g, '(?:/.*)?')
-    .replace(/\/:\w+\+/g, '/.+')
-    .replace(/:\w+/g, '[^/]+')
+    .replaceAll(/\/:\w+\*/g, '(?:/.*)?')
+    .replaceAll(/\/:\w+\+/g, '/.+')
+    .replaceAll(/:\w+/g, '[^/]+')
   try {
     return new RegExp(`^${pattern}/?$`).test(path)
   } catch {

@@ -6,6 +6,8 @@ Copy `Hero.tsx` to `Hero_A.tsx` and `Hero_B.tsx`, change B, and half your visito
 
 There is no service to sign up for, and nothing else is installed. ossia adds about 1 KB to a page.
 
+<img src="docs/images/report.png" width="760" alt="The report for a finished test. 12.16% of people who saw A signed up, and 16.55% of those who saw B. The odds that B is better are over 99.9%, so B is suggested.">
+
 > In sheet music, an _ossia_ is an alternative passage printed alongside the original.
 
 [Get started](docs/getting-started.md) · [Your first test](docs/first-test.md) · [Documentation](docs/index.md) · [Commands](docs/cli.md)
@@ -31,23 +33,11 @@ import { track } from '@/ossia.server'
 await track('signup')
 ```
 
-Deploy, then read the results at `/ossia` on your site, or from your computer:
+Deploy, read the results at `/ossia` on your site or from your computer, and keep the winner:
 
-```console
-$ npx ossia report hero --url https://example.com
-hero v1 · finished 2026-12-18
-
-              A        B
-People    1,489    1,511
-signup      181      250
-Rate     12.16%   16.55%
-
-Difference         +4.39 points (95% interval +1.88 to +6.89)
-Odds B is better   over 99.9%
-Expected loss      under 0.01 points if you choose B
-Suggested          B
-
-$ npx ossia promote hero B
+```sh
+npx ossia report hero --url https://example.com
+npx ossia promote hero B
 ```
 
 [Your first test](docs/first-test.md) explains each step.

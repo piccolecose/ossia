@@ -27,10 +27,13 @@ export async function fetchReports(
   if (id) url.searchParams.set('test', id)
   if (version) url.searchParams.set('version', String(version))
 
-  const response = await fetch(url, { headers: { authorization: `Bearer ${token}` }, redirect: 'manual' })
+  const headers = { authorization: `Bearer ${token}` }
+  const response = await fetch(url, { headers, redirect: 'manual' }).catch(() => {
+    throw new Problem(`${url.host} did not answer`, 'Check the address, and that the app is running.')
+  })
   if (response.ok) {
-    const reports = await response.json().catch(() => undefined)
-    if (Array.isArray(reports)) return reports
+    const reports: unknown = await response.json().catch(() => undefined)
+    if (Array.isArray(reports)) return reports as Report[]
   }
   if (response.status === 401) {
     throw new Problem(

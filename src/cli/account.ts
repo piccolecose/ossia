@@ -49,7 +49,7 @@ function accountUrl(from: string, user: string, password: string, database?: str
   url.username = user
   url.password = password
   if (database) url.pathname = `/${database}`
-  for (const key of [...url.searchParams.keys()]) {
+  for (const key of Array.from(url.searchParams.keys())) {
     if (!/^(ssl|channel_binding|allowPublicKeyRetrieval)/.test(key)) url.searchParams.delete(key)
   }
   return url.href

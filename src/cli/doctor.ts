@@ -1,7 +1,7 @@
-import { Problem } from '../generate/problem.ts'
 import { generate, read } from '../generate/project.ts'
 import { tableNames } from '../server/tables.ts'
 import { type Connection, connect, loadEnv } from './database.ts'
+import { explain, isMissingTable } from './explain.ts'
 import { findProxyProblem } from './proxy.ts'
 import { readSetup, type Setup } from './setup.ts'
 
@@ -48,7 +48,7 @@ function checkFiles(root: string): Check {
     if (changed.length > 0) return { name, ok: false, fix: 'Run `npx ossia generate`.' }
     return { name, ok: true }
   } catch (error) {
-    return { name, ok: false, fix: explain(error) }
+    return { name, ok: false, fix: inOneLine(error) }
   }
 }
 
@@ -65,12 +65,13 @@ async function checkDatabase(root: string, own: boolean, url?: string): Promise<
     for (const table of tableNames) await connection.database.query(`select * from ${table} where 1 = 0`, [])
     return { name, ok: true }
   } catch (error) {
-    const missing = /exist|no such table/i.test(String(error))
-    return { name, ok: false, fix: missing ? noTables : explain(error) }
+    return { name, ok: false, fix: isMissingTable(error) ? noTables : inOneLine(error) }
   } finally {
     await connection?.close()
   }
 }
 
-const explain = (error: unknown) =>
-  error instanceof Problem ? `${error.message}. ${error.fix}` : (error as Error).message || String(error)
+function inOneLine(error: unknown): string {
+  const { message, fix } = explain(error)
+  return fix ? `${message}. ${fix}` : message
+}

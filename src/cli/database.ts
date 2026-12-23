@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type * as Mysql from 'mysql2/promise'
+import type Pg from 'pg'
+import type Postgres from 'postgres'
 import { fromMysql } from '../adapters/mysql.ts'
 import { fromPg } from '../adapters/pg.ts'
 import { fromSqlite } from '../adapters/sqlite.ts'
@@ -40,12 +43,12 @@ export async function connect(root: string, given?: string): Promise<Connection>
 export async function open(root: string, url: string): Promise<Connection> {
   const load = projectImporter(root)
   if (/^postgres(ql)?:/.test(url)) {
-    const pg = await load('pg')
+    const pg = await load<{ default: typeof Pg }>('pg')
     if (pg) {
       const pool = new pg.default.Pool({ connectionString: url })
       return { database: fromPg(pool), close: () => pool.end() }
     }
-    const postgres = await load('postgres')
+    const postgres = await load<{ default: typeof Postgres }>('postgres')
     if (postgres) {
       const sql = postgres.default(url)
       return { database: fromPg(sql), close: () => sql.end() }
@@ -53,7 +56,7 @@ export async function open(root: string, url: string): Promise<Connection> {
     throw new Problem('No PostgreSQL driver found', 'Install `pg` or `postgres` as a development dependency.')
   }
   if (url.startsWith('mysql:')) {
-    const mysql = await load('mysql2/promise')
+    const mysql = await load<typeof Mysql>('mysql2/promise')
     if (!mysql) throw new Problem('No MySQL driver found', 'Install `mysql2` as a development dependency.')
     const pool = mysql.createPool(url)
     return { database: fromMysql(pool), close: () => pool.end() }
@@ -81,9 +84,9 @@ export function loadEnv(root: string) {
 /** Import from the project's own `node_modules`, or return undefined if it is not installed. */
 function projectImporter(root: string) {
   const { resolve: find } = createRequire(join(root, 'package.json'))
-  return async (name: string) => {
+  return async <T>(name: string): Promise<T | undefined> => {
     try {
-      return await import(pathToFileURL(find(name)).href)
+      return (await import(pathToFileURL(find(name)).href)) as T
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND') return undefined
       throw error

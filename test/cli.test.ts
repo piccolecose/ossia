@@ -6,13 +6,16 @@ import { DatabaseSync } from 'node:sqlite'
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fromSqlite } from '../src/adapters/sqlite.ts'
+import { commands } from '../src/cli/commands.ts'
 import { findProxyProblem, MATCHER } from '../src/cli/proxy.ts'
+import { formatReport } from '../src/cli/results.ts'
 import { drizzleSchema, prismaSchema } from '../src/cli/schema.ts'
 import { wrapNextConfig } from '../src/cli/setup.ts'
 import { buildReport, DAY } from '../src/core/report.ts'
 import { createStore } from '../src/server/store.ts'
 import { sqlSchema } from '../src/server/tables.ts'
 import { PG } from './databases.ts'
+import { sample } from './sample.ts'
 
 const REPO = join(import.meta.dirname, '..')
 let root: string
@@ -284,7 +287,7 @@ describe('a test from start to finish', () => {
 
     const report = ossia('report', 'card').out
     expect(report).toContain('card v1')
-    expect(report).toMatch(/Rate +20\.00% +50\.00%/)
+    expect(report).toMatch(/A .* 20\.00% [^]*B .* 50\.00%/)
     expect(report).not.toContain('Suggested')
     expect(JSON.parse(ossia('report', 'card', '--json').out)).toMatchObject({ id: 'card', status: 'running' })
     expect(ossia('stop', 'card').status).toBe(0)
@@ -298,7 +301,7 @@ describe('a test from start to finish', () => {
     git('commit', '-m', 'test')
     expect(ossia('promote', 'card', 'B', '--no-check').out).toContain('is now variant B')
     expect([read('src/Card.tsx'), JSON.parse(read('ossia.json')).tests]).toEqual([card, {}])
-    expect(ossia('report').out).toContain('card v1 · B was kept')
+    expect(ossia('report').out).toContain('card v1  B was kept')
     expect(ossia('split', 'src/Card.tsx').status).toBe(0)
     expect(JSON.parse(read('ossia.json'))).toMatchObject({
       tests: { card: { version: 2 } },
@@ -353,7 +356,7 @@ describe('errors', () => {
   it.each([
     [['nope'], 'There is no command called nope'],
     [['split'], 'Expected a component file'],
-    [['split', 'src/app/page.tsx', '--nope'], "Unknown option '--nope'"],
+    [['split', 'src/app/page.tsx', '--nope'], 'There is no option --nope'],
     [['split', 'src/app/page.tsx', '--goal', 'Sign Up'], '--goal cannot be "Sign Up"'],
     [['schema', '--dialect', 'oracle'], '--dialect cannot be oracle'],
     [['report'], 'DATABASE_URL is not set'],
@@ -375,6 +378,47 @@ describe('schema', () => {
       expect(names(drizzleSchema(dialect))).toEqual(sql)
       expect(names(prismaSchema(dialect))).toEqual(sql)
     }
+  })
+})
+
+describe('results', () => {
+  it.each(['first-test', 'results'])('look the way docs/%s.md shows them', (page) => {
+    const docs = readFileSync(join(REPO, `docs/${page}.md`), 'utf8')
+    expect(docs).toContain(stripVTControlCharacters(formatReport(sample)))
+  })
+})
+
+describe('help and errors', () => {
+  it.each([
+    [['reprot'], 'Did you mean `report`?'],
+    [['report', '--josn'], 'Did you mean `--json`?'],
+    [['report', 'heor'], 'Did you mean `hero`?'],
+    [['banana'], 'Run `npx ossia`'],
+  ])('suggests what was meant by %j', (args, advice) => {
+    write('ossia.json', JSON.stringify({ tests: { hero: { file: 'Hero.tsx' } }, goals: {} }))
+    write('.env', 'DATABASE_URL=file:app.db')
+    const db = new DatabaseSync(join(root, 'app.db'))
+    db.exec(sqlSchema('sqlite').join(';'))
+    db.close()
+    expect(ossia(...args)).toMatchObject({ status: 1, err: expect.stringContaining(advice) })
+  })
+
+  it('explains a database that has no tables, or does not answer', () => {
+    write('ossia.json', '{}')
+    write('app.db', '')
+    expect(ossia('report', '--database', 'file:app.db').err).toContain('Run your migrations')
+    const down = ossia('report', '--database', 'postgres://me:hunter2@127.0.0.1:1/app')
+    expect(down.err).toBe(
+      '✗ The database did not answer\n  Check that it is running, and that the address is right.\n',
+    )
+  })
+
+  it('lists every command, and shows an example for each one that takes arguments', () => {
+    const { out } = ossia()
+    for (const name of Object.keys(commands)) expect(out).toContain(`\n  ${name}`)
+    const bare = Object.values(commands).filter(({ usage, example }) => /[<[]/.test(usage) && !example)
+    expect(bare).toEqual([])
+    expect(ossia('help', 'split').out).toBe(ossia('split', '--help').out)
   })
 })
 

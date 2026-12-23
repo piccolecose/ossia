@@ -86,17 +86,19 @@ Open `/ossia` on your site, or ask for them:
 
 ```console
 $ npx ossia report hero --url https://example.com
-hero v1 · finished 2026-12-18
+hero v1  finished 2026-12-18
 
-              A        B
-People    1,489    1,511
-signup      181      250
-Rate     12.16%   16.55%
+  A   ━━━━━━━━━━━━━━━━━━──────   12.16%   181 of 1,489 people
+  B   ━━━━━━━━━━━━━━━━━━━━━━━━   16.55%   250 of 1,511 people
 
-Difference         +4.39 points (95% interval +1.88 to +6.89)
-Odds B is better   over 99.9%
-Expected loss      under 0.01 points if you choose B
-Suggested          B
+  Goal               signup
+  Difference         +4.39 points (95% interval +1.88 to +6.89)
+  Odds B is better   over 99.9%
+  Expected loss      under 0.01 points if you choose B
+  Suggested          B
+
+  Other goals        A        B   Odds B is better
+  engaged       53.19%   56.98%                98%
 ```
 
 The new headline took signups from about 12 in every 100 people to between 16 and 17. The odds that it's really better are over 99.9%, so ossia suggests B. [Reading results](results.md) explains each line, and what to do when there's no suggestion.

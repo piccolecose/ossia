@@ -1,8 +1,8 @@
 import type { Dialect } from '../server/database.ts'
 import { type Column, sqlSchema, TABLES } from '../server/tables.ts'
 
-const camel = (name: string) => name.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase())
-const pascal = (name: string) => name.replace(/(?:^|_)(\w)/g, (_, letter: string) => letter.toUpperCase())
+const camel = (name: string) => name.replaceAll(/_(\w)/g, (_, letter: string) => letter.toUpperCase())
+const pascal = (name: string) => name.replaceAll(/(?:^|_)(\w)/g, (_, letter: string) => letter.toUpperCase())
 const quoted = (names: string[]) => names.map((name) => `t.${camel(name)}`).join(', ')
 
 export const sqlFile = (dialect: Dialect) => `${sqlSchema(dialect).join(';\n\n')};\n`
@@ -35,7 +35,7 @@ export function drizzleSchema(dialect: Dialect): string {
     }[type]
     return `    ${camel(name)}: ${types[type]}('${name}'${settings})${maybe ? '' : '.notNull()'},`
   }
-  const names = [...new Set(['index', table, 'primaryKey', ...Object.values(types)])].sort()
+  const names = [...new Set(['index', table, 'primaryKey', ...Object.values(types)])].toSorted()
   const tables = TABLES.map(
     ({ name, columns, key, indexes }) => `export const ${camel(name)} = ${table}(
   '${name}',

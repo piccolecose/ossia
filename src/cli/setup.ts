@@ -65,14 +65,17 @@ export function readSetup(root: string): Setup {
 }
 
 function readDependencies(root: string): Record<string, string> {
-  const { dependencies, devDependencies } = JSON.parse(read(root, 'package.json') ?? '{}')
+  const { dependencies, devDependencies } = JSON.parse(read(root, 'package.json') ?? '{}') as Record<
+    string,
+    Record<string, string> | undefined
+  >
   return { ...devDependencies, ...dependencies }
 }
 
 function readVersion(root: string, name: string): string | undefined {
   try {
     const path = createRequire(join(root, 'package.json')).resolve(`${name}/package.json`)
-    return JSON.parse(readFileSync(path, 'utf8')).version
+    return (JSON.parse(readFileSync(path, 'utf8')) as { version?: string }).version
   } catch {
     return undefined
   }
@@ -86,7 +89,7 @@ function readDialect(root: string, orm: Orm, dependencies: Record<string, string
         ? prismaFile(root)
         : undefined
   const named = /(?:dialect|provider)\s*[:=]\s*['"](postgres|mysql|sqlite|turso)/.exec(
-    ((file && read(root, file)) ?? '').replace(/generator[^}]*}/g, ''),
+    ((file && read(root, file)) ?? '').replaceAll(/generator[^}]*}/g, ''),
   )?.[1]
   if (named) return named === 'turso' ? 'sqlite' : (named as Dialect)
   if ('mysql2' in dependencies) return 'mysql'

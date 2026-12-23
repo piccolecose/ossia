@@ -1,22 +1,26 @@
 # Reading results
 
 ```
-hero v1 · finished 2026-12-18
+hero v1  finished 2026-12-18
 
-              A        B
-People    1,489    1,511
-signup      181      250
-Rate     12.16%   16.55%
+  A   ━━━━━━━━━━━━━━━━━━──────   12.16%   181 of 1,489 people
+  B   ━━━━━━━━━━━━━━━━━━━━━━━━   16.55%   250 of 1,511 people
 
-Difference         +4.39 points (95% interval +1.88 to +6.89)
-Odds B is better   over 99.9%
-Expected loss      under 0.01 points if you choose B
-Suggested          B
+  Goal               signup
+  Difference         +4.39 points (95% interval +1.88 to +6.89)
+  Odds B is better   over 99.9%
+  Expected loss      under 0.01 points if you choose B
+  Suggested          B
+
+  Other goals        A        B   Odds B is better
+  engaged       53.19%   56.98%                98%
 ```
 
+- **The bars** show how many people reached the goal. Both start at zero and use the same scale.
 - **Difference** is B's rate minus A's. The interval shows how far off that could reasonably be. If it includes zero, there may be no difference, even when the odds favour one side.
 - **Odds B is better** is how likely it is that B's real rate is higher. 50% means there's nothing between them.
 - **Expected loss** is the price of being wrong: how much you would lose on average by choosing the leader, allowing for the chance that it's really worse.
+- **Other goals** are there for context. They don't affect the suggestion.
 - **Suggested** appears when a test has finished, has no warnings, and the odds are at least 95% either way. You can change that with [`confidence`](configuration.md).
 
 ## When there's no suggestion

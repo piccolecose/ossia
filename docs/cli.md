@@ -1,6 +1,6 @@
 # Commands
 
-Run them with `npx ossia`. Every command accepts `--help`, and `--json` for output that programs can read. A command that fails exits with 1, and says how to fix the problem.
+Run them with `npx ossia`. Every command accepts `--help`, and `--json` for output that programs can read. A command that fails exits with 1, and says how to fix the problem. Colour is only used in a terminal, and `NO_COLOR` turns it off.
 
 ## `init`
 
