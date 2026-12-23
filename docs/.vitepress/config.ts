@@ -6,7 +6,7 @@ export default defineConfig({
   cleanUrls: true,
   themeConfig: {
     search: { provider: 'local' },
-    socialLinks: [{ icon: 'github', link: 'https://github.com/piccolecose/splitkit' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/piccolecose/ossia' }],
     sidebar: [
       {
         text: 'Guides',

@@ -390,7 +390,7 @@ function help(): string {
     `${bold('ossia')} ${dim(pkg.version)}  ${pkg.description}`,
     `${bold('Commands')}\n${list(rows)}`,
     `Add ${bold('--help')} to a command for its options, or ${bold('--json')} for output that programs can read.`,
-    'https://github.com/piccolecose/splitkit',
+    'https://github.com/piccolecose/ossia',
   ].join('\n\n')
 }
 

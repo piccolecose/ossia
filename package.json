@@ -17,7 +17,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/piccolecose/splitkit.git"
+    "url": "git+https://github.com/piccolecose/ossia.git"
   },
   "type": "module",
   "engines": {
