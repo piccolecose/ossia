@@ -19,7 +19,7 @@ export function findRoot(cwd: string): string {
 export function readConfig(root: string): Config {
   const text = readFileSync(join(root, CONFIG), 'utf8')
   try {
-    return JSON.parse(text)
+    return JSON.parse(text) as Config
   } catch (error) {
     throw new Problem(
       `${CONFIG} is not valid JSON: ${(error as Error).message}`,
@@ -147,7 +147,7 @@ export function listFiles(root: string, pattern: RegExp): string[] {
     readdirSync(folder, { withFileTypes: true })
       .filter((entry) => entry.isFile() && pattern.test(entry.name))
       .map((entry) => toPosix(relative(root, join(folder, entry.name))))
-      .sort(),
+      .toSorted(),
   )
 }
 
@@ -156,14 +156,14 @@ export function listFolders(folder: string): string[] {
   const inside = readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !IGNORED.has(entry.name) && !entry.name.startsWith('.'))
     .flatMap((entry) => listFolders(join(folder, entry.name)))
-  return [folder, ...inside.sort()]
+  return [folder, ...inside.toSorted()]
 }
 
 /** `src/PricingCard.tsx` becomes `pricing-card`, and `app/pricing/page.tsx` becomes `pricing-page`. */
 export function newId(file: string, config: Config): string {
   const parts = file.replace(COMPONENT, '').split('/')
   const name = parts.pop() ?? ''
-  const folder = parts.filter((part) => !/^[([@]/.test(part) && part !== 'app' && part !== 'src').pop()
+  const folder = parts.findLast((part) => !/^[([@]/.test(part) && part !== 'app' && part !== 'src')
   const generic = name === 'page' || name === 'index'
   const id = kebab(generic ? `${folder ?? 'home'}-page` : name)
   if (!config.tests?.[id]) return id
@@ -180,9 +180,9 @@ export function addTest(config: Config, id: string, test: TestConfig) {
 
 const kebab = (text: string) =>
   text
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/[^A-Za-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replaceAll(/[^A-Za-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '')
     .toLowerCase()
 
 export const toPosix = (path: string) => path.split(sep).join('/')

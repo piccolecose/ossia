@@ -9,7 +9,7 @@ export function OssiaGoals() {
     const listener = (event: MouseEvent) => {
       const element = event.target instanceof Element && event.target.closest('[data-goal]')
       const goal = element ? element.getAttribute('data-goal') : null
-      if (goal) send({ goal })
+      if (goal) void send({ goal })
     }
     document.addEventListener('click', listener, { capture: true })
     return () => document.removeEventListener('click', listener, { capture: true })

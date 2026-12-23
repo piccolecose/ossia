@@ -7,7 +7,7 @@ import { Enrol } from './enrol.tsx'
 
 /** Render the variant this person was given. Used when a client component imports the test. */
 export const split: Split = (test, a, b) => {
-  type Props = Parameters<ReturnType<typeof split>>[0] & object
+  type Props = object
   const variants = { A: a, B: b } as Record<'A' | 'B', ComponentType<Props>>
 
   function Chosen({ choices, props }: { choices: Choices; props: Props }) {

@@ -26,7 +26,8 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
     throw new Problem(`${path} is outside ${root}`, 'Choose a component inside the project.')
   }
   const source = read(root, file)
-  if (source === undefined || !/\.[jt]sx$/.test(file)) {
+  if (source === undefined) throw new Problem(`There is no file at ${file}`, 'Check the path.')
+  if (!/\.[jt]sx$/.test(file)) {
     throw new Problem(`${file} is not a component file`, 'Pass a .tsx or .jsx file.')
   }
   if (wrapperState(source) !== 'foreign') {
@@ -115,7 +116,7 @@ function checkImports(root: string, winner: string, loser: string) {
     const names = files.map((file) =>
       basename(file)
         .replace(/\.[jt]sx$/, '')
-        .replace(/[.[\]()+*?^$|{}\\]/g, '\\$&'),
+        .replaceAll(/[.[\]()+*?^$|{}\\]/g, '\\$&'),
     )
     return new RegExp(`['"/](${names.join('|')})(\\.[jt]sx?)?['"]`).exec(source)?.[1]
   }

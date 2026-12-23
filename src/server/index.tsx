@@ -99,7 +99,7 @@ export function createOssia<const C extends Config>({
     }
   }
 
-  const may = async () => (authorize ? (await authorize()) === true : process.env.NODE_ENV === 'development')
+  const may = async () => (authorize ? authorize() : process.env.NODE_ENV === 'development')
 
   const ossia = {
     /** Record a goal. Never throws, so it cannot break the code around it. */
@@ -182,9 +182,9 @@ export function createOssia<const C extends Config>({
       }
       return null
     },
-    stop: ossia.stop,
+    stop: (id) => ossia.stop(id),
     may,
-    reports: ossia.reports,
+    reports: (filter) => ossia.reports(filter),
     onError,
   })
   return { ...ossia, /** Export this as `GET` and `POST` from `app/api/ossia/route.ts`. */ handler }

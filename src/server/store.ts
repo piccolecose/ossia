@@ -164,10 +164,15 @@ async function countRows(db: Database, run: Run): Promise<DayCount[]> {
   const days = new Map<string, DayCount>()
   for (const row of people) {
     const variant = row.variant === 'B' ? 'B' : 'A'
-    days.set(`${row.day}${variant}`, { day: Number(row.day), variant, people: Number(row.people), goals: {} })
+    days.set(`${Number(row.day)}${variant}`, {
+      day: Number(row.day),
+      variant,
+      people: Number(row.people),
+      goals: {},
+    })
   }
   for (const row of reached) {
-    const day = days.get(`${row.day}${row.variant}`)
+    const day = days.get(`${Number(row.day)}${row.variant === 'B' ? 'B' : 'A'}`)
     if (day) day.goals[String(row.goal).replace(/:.*/, '')] = Number(row.people)
   }
   return [...days.values()]
@@ -182,5 +187,5 @@ const toRun = (row: Row): StoredRun => ({
   window: Number(row.window_days),
   startedAt: Number(row.started_at),
   stoppedAt: row.stopped_at === null ? null : Number(row.stopped_at),
-  results: row.results === null ? null : JSON.parse(String(row.results)),
+  results: row.results === null ? null : (JSON.parse(row.results as string) as StoredRun['results']),
 })

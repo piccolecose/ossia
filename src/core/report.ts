@@ -92,7 +92,7 @@ export function buildReport(
     startedAt: new Date(run.startedAt).toISOString(),
     finalAt: new Date(finalAt(run)).toISOString(),
     stoppedEarly,
-    goals: [primary, ...[...others].sort().map((goal) => goalReport(goal, days))],
+    goals: [primary, ...[...others].toSorted().map((goal) => goalReport(goal, days))],
     suggestion: status === 'finished' && warnings.length === 0 ? leader(primary, confidence) : null,
     kept,
     warnings,
@@ -100,9 +100,10 @@ export function buildReport(
   }
 }
 
-function leader({ odds }: GoalReport, confidence: number): Variant | null {
-  if (odds === null) return null
-  return odds >= confidence ? 'B' : odds <= 1 - confidence ? 'A' : null
+function leader(goal: GoalReport, confidence: number): Variant | null {
+  if (goal.odds === null) return null
+  if (goal.odds >= confidence) return 'B'
+  return goal.odds <= 1 - confidence ? 'A' : null
 }
 
 function goalReport(goal: string, days: DayCount[]): GoalReport {
@@ -135,7 +136,7 @@ function side(goal: string, days: DayCount[], variant: Variant): Side {
 function daily(goal: string, days: DayCount[]): Report['daily'] {
   const byDay = Map.groupBy(days, (day) => day.day)
   return [...byDay]
-    .sort(([a], [b]) => a - b)
+    .toSorted(([a], [b]) => a - b)
     .map(([day, counts]) => ({
       date: new Date(day * DAY).toISOString().slice(0, 10),
       a: side(goal, counts, 'A'),

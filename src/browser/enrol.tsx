@@ -9,7 +9,7 @@ const sent = new Set<string>()
 function sendOnce(key: string, event: BrowserEvent) {
   if (sent.has(key)) return
   sent.add(key)
-  send(event)
+  void send(event)
 }
 
 /** Count someone once the tested component is on screen in a live page. Prefetched pages never get here. */

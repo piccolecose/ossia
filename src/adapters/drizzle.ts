@@ -24,8 +24,9 @@ export function fromDrizzle(db: DrizzleDatabase): Database {
 
 /** Drivers return rows on their own, under `rows`, or paired with column details. */
 function toRows(result: unknown): Row[] {
-  if (Array.isArray(result)) return Array.isArray(result[0]) ? result[0] : result
-  return (result as { rows?: Row[] } | undefined)?.rows ?? []
+  if (!Array.isArray(result)) return (result as { rows?: Row[] } | undefined)?.rows ?? []
+  const [first] = result as [Row[]] | Row[]
+  return Array.isArray(first) ? first : (result as Row[])
 }
 
 function readDialect(db: object): Dialect {

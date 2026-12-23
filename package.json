@@ -3,25 +3,21 @@
   "version": "0.1.0",
   "description": "A/B test React components in Next.js with your own database. No service, no dependencies.",
   "keywords": [
-    "ab-testing",
     "a/b testing",
-    "split-testing",
+    "ab-testing",
+    "drizzle",
     "experiments",
     "nextjs",
-    "react",
-    "drizzle",
     "prisma",
+    "privacy",
+    "react",
     "self-hosted",
-    "privacy"
+    "split-testing"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/piccolecose/ossia.git"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=22.13"
   },
   "bin": {
     "ossia": "./dist/cli.js"
@@ -33,6 +29,7 @@
     "skills",
     "llms.txt"
   ],
+  "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",
@@ -59,8 +56,8 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
-    "check": "biome check . && tsc --noEmit && knip",
-    "fix": "biome check --write .",
+    "check": "hk check --all",
+    "fix": "hk fix --all",
     "test": "vitest run --dir test",
     "test:e2e": "pnpm pack --pack-destination e2e/.apps && playwright test --config e2e/playwright.config.ts",
     "size": "node scripts/size.ts",
@@ -69,20 +66,9 @@
     "docs": "vitepress dev docs",
     "docs:build": "vitepress build docs"
   },
-  "peerDependencies": {
-    "drizzle-orm": ">=0.44",
-    "next": ">=16",
-    "react": ">=19"
-  },
-  "peerDependenciesMeta": {
-    "drizzle-orm": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@babel/parser": "^8.1.9",
     "@babel/types": "^8.1.8",
-    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "1.63.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -97,6 +83,9 @@
     "knip": "^6.57.0",
     "mysql2": "^3.27.0",
     "next": "^16.5.3",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "pg": "^8.23.1",
     "postgres": "^4.3.0",
     "prisma": "^7.10.1",
@@ -105,6 +94,19 @@
     "typescript": "^7.1.2",
     "vitepress": "1.6.4",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "drizzle-orm": ">=0.44",
+    "next": ">=16",
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-orm": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.13"
   },
   "packageManager": "pnpm@10.28.0",
   "pnpm": {

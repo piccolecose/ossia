@@ -16,7 +16,7 @@ function warnOnce(id: string) {
 
 /** Render the variant this person was given. Used in Server Components. */
 export const split: Split = (test, a, b) => {
-  type Props = Parameters<ReturnType<typeof split>>[0] & object
+  type Props = object
   const variants = { A: a, B: b } as Record<'A' | 'B', ComponentType<Props>>
 
   async function Chosen(props: Props) {

@@ -16,6 +16,7 @@ export function ownDatabase(connect: (url: string) => Database): Database {
       database ??= connect(url)
     } catch (error) {
       // The original error can hold the whole address, password included, and this one will be logged.
+      // oxlint-disable-next-line preserve-caught-error
       throw new Error(`OSSIA_DATABASE_URL could not be used: ${(error as Error).message}`)
     }
     ready ??= createTables(database).catch((error) => {

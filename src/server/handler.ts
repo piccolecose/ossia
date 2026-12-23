@@ -91,8 +91,8 @@ function hasToken(request: Request, token: string | undefined): boolean {
 
 function parse(body: string): Record<string, unknown> {
   try {
-    const value = JSON.parse(body)
-    return typeof value === 'object' && value !== null ? value : {}
+    const value: unknown = JSON.parse(body)
+    return typeof value === 'object' && value !== null ? { ...value } : {}
   } catch {
     return {}
   }

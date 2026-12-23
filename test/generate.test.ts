@@ -24,7 +24,7 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const files = () =>
   (readdirSync(root, { recursive: true }) as string[])
     .filter((file) => /\.\w+$/.test(file) && !file.startsWith('.git'))
-    .sort()
+    .toSorted()
 const git = (...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root })
 const splitCard = (options = {}) => split(root, join(root, 'src/Card.tsx'), options)

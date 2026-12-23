@@ -3,7 +3,7 @@
   "entry": [
     "src/index.ts",
     "src/next.ts",
-    "src/cli/main.ts",
+    "src/cli/bin.ts",
     "src/server/{select,index}.tsx",
     "src/server/proxy.ts",
     "src/browser/{select,goals}.tsx",
@@ -13,5 +13,7 @@
     "e2e/*.spec.ts"
   ],
   "project": ["{src,scripts,test}/**/*.{ts,tsx}", "e2e/*.ts"],
+  "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"],
+  "ignoreBinaries": ["hk"],
   "ignoreExportsUsedInFile": true
 }

@@ -3,7 +3,7 @@ export type BrowserEvent = { id: string; version: number } | { goal: string; id?
 const RETRY_AFTER = [1_000, 5_000]
 
 /** Report an event, trying again if the server is briefly unavailable or part way through a deploy. */
-export async function send(event: BrowserEvent) {
+export async function send(event: BrowserEvent): Promise<void> {
   const start = Date.now()
   for (const delay of [...RETRY_AFTER, null]) {
     try {
@@ -16,6 +16,8 @@ export async function send(event: BrowserEvent) {
       if (status < 500 && status !== 404) return
     } catch {}
     if (delay === null) return
-    await new Promise((resolve) => setTimeout(resolve, delay))
+    await new Promise((resolve) => {
+      setTimeout(resolve, delay)
+    })
   }
 }

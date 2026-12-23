@@ -8,7 +8,7 @@ const people = ['Hello Ada', 'Buy', 'Offer']
 function query(sql: string): Record<string, unknown>[] {
   const db = new DatabaseSync(join(appFolder(test.info().project.name), 'data.db'), { timeout: 5_000 })
   try {
-    return db.prepare(sql).all() as Record<string, unknown>[]
+    return db.prepare(sql).all()
   } finally {
     db.close()
   }

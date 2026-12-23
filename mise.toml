@@ -1,0 +1,7 @@
+[env]
+_.path = ["node_modules/.bin"]
+
+[tools]
+actionlint = "1"
+hk = "2.18"
+node = "24"
