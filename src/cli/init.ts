@@ -228,10 +228,12 @@ export const config = { matcher: ${MATCHER} }
     code: `import { ossiaProxy } from 'ossia/proxy'
 ${config}
 
-// Remove "export" from your own function. Next.js would run it instead of this one.
-export default ossiaProxy(ossia, { proxy: yourFunction })
+// Rename your function and remove its "export", so that Next.js runs this one.
+// Tests that call proxy(request) keep working.
+export const proxy = ossiaProxy(ossia, { proxy: yourProxy })
 
-// Yours may differ, but it has to include /api/ossia.
+// It has to include every page with a test, and /api/ossia. Your function
+// still runs on every path it matches, so keep its own path checks.
 export const config = { matcher: ${MATCHER} }`,
   })
 }

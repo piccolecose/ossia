@@ -223,6 +223,8 @@ describe('init', () => {
     const { out } = ossia('init', '--yes')
     expect(read('src/proxy.ts')).toBe('export default function proxy() {}\n')
     expect(out).toContain('Do this yourself: Wrap the function in src/proxy.ts')
+    expect(out).toContain('export const proxy = ossiaProxy(ossia, { proxy: yourProxy })')
+    expect(out).toContain('every page with a test')
   })
 
   it('does not change anything without being told to', () => {
