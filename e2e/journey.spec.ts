@@ -118,7 +118,9 @@ test('opting out deletes everything and stops measuring', async ({ page }) => {
   await expect.poll(() => enrolments().length).toBe(3)
   await page.goto('./signup')
   await page.getByRole('button', { name: 'Do not measure me' }).click()
-  await expect.poll(() => enrolments().length).toBe(0)
+  // The cookie comes with the reply, which leaving the page too soon would cancel.
+  await expect.poll(async () => (await page.context().cookies())[0]?.value).toBe('off')
+  expect(enrolments()).toEqual([])
   await page.goto('./')
   expect(await tested(page)).toEqual(['A', 'A', 'A'])
   await page.waitForTimeout(500)
