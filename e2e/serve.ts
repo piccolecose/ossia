@@ -16,8 +16,11 @@ const ossia = (...args: string[]) => run('node', 'node_modules/ossia/dist/cli.js
 rmSync(cwd, { recursive: true, force: true })
 cpSync(join(import.meta.dirname, 'app'), cwd, { recursive: true })
 mkdirSync(join(cwd, 'node_modules/ossia'), { recursive: true })
-run('npm', 'pack', '../../..', '--ignore-scripts', '--silent')
-run('tar', '-xzf', 'ossia-0.1.0.tgz', '-C', 'node_modules/ossia', '--strip-components=1')
+const tarball = execFileSync('npm', ['pack', '../../..', '--ignore-scripts', '--silent'], {
+  cwd,
+  encoding: 'utf8',
+})
+run('tar', '-xzf', tarball.trim(), '-C', 'node_modules/ossia', '--strip-components=1')
 
 // Set up
 ossia('init', '--yes', '--dialect', 'sqlite')
