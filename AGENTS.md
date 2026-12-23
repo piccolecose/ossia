@@ -3,10 +3,11 @@
 ## Commands
 
 ```sh
+mise install                  # Node.js, hk and actionlint
 pnpm install
 docker compose up -d --wait   # PostgreSQL and MySQL for the store tests
 pnpm fix                      # format and fix lint
-pnpm check                    # lint, types, unused code
+pnpm check                    # format, lint, types, unused code
 pnpm test                     # unit and database tests
 pnpm test:e2e                 # real Next.js apps in a browser
 MODES=dev pnpm test:e2e       # one of turbopack, webpack, cache, dev
@@ -35,4 +36,4 @@ MODES=dev pnpm test:e2e       # one of turbopack, webpack, cache, dev
 - Test behaviour through the public API. When fixing a bug, write the failing test first.
 - Comments explain why. If one explains what, rename something instead.
 - Docs use short sentences and everyday words. Update them in the same change.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
+- Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org). Releases are made from them, so don't edit `CHANGELOG.md` or the version.
