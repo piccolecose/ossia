@@ -218,10 +218,61 @@ describe('init', () => {
     expect(ossia('doctor').out).toContain('Rename src/middleware.ts')
   })
 
-  it('leaves an existing proxy alone, and explains what to do', () => {
-    write('src/proxy.ts', 'export default function proxy() {}\n')
+  it('wraps the function in an existing proxy, so tests that call it keep working', () => {
+    write(
+      'src/proxy.ts',
+      `import { NextResponse, type NextRequest } from 'next/server'
+
+export async function proxy(request: NextRequest) {
+  return NextResponse.next()
+}
+
+export const config = { matcher: ${MATCHER} }
+`,
+    )
     const { out } = ossia('init', '--yes')
-    expect(read('src/proxy.ts')).toBe('export default function proxy() {}\n')
+    expect(read('src/proxy.ts')).toMatchInlineSnapshot(`
+      "import { NextResponse, type NextRequest } from 'next/server'
+      import { ossiaProxy } from 'ossia/proxy'
+      import ossiaConfig from '../ossia.json'
+
+      async function appProxy(request: NextRequest) {
+        return NextResponse.next()
+      }
+
+      export const config = { matcher: ['/', '/((?!_next/|.*\\\\..*).*)'] }
+
+      export const proxy = ossiaProxy(ossiaConfig, { proxy: appProxy })
+      "
+    `)
+    expect(findProxyProblem(read('src/proxy.ts'))).toBeUndefined()
+    expect(out).not.toContain('Do this yourself: Wrap')
+  })
+
+  it('wraps a default export, and still asks for a matcher that reaches ossia', () => {
+    write(
+      'src/proxy.ts',
+      `export default (request) => undefined\n\nexport const config = { matcher: ['/app/:path*', '/api/:path*'] }\n`,
+    )
+    const { out } = ossia('init', '--yes')
+    expect(read('src/proxy.ts')).toMatchInlineSnapshot(`
+      "import { ossiaProxy } from 'ossia/proxy'
+      import ossiaConfig from '../ossia.json'
+
+      const appProxy = (request) => undefined
+
+      export const config = { matcher: ['/app/:path*', '/api/:path*'] }
+
+      export default ossiaProxy(ossiaConfig, { proxy: appProxy })
+      "
+    `)
+    expect(out).toContain('Do this yourself: Change the matcher in src/proxy.ts')
+  })
+
+  it('explains what to do with a proxy it cannot follow', () => {
+    write('src/proxy.ts', 'function handler() {}\n\nexport { handler as proxy }\n')
+    const { out } = ossia('init', '--yes')
+    expect(read('src/proxy.ts')).toBe('function handler() {}\n\nexport { handler as proxy }\n')
     expect(out).toContain('Do this yourself: Wrap the function in src/proxy.ts')
     expect(out).toContain('export const proxy = ossiaProxy(ossia, { proxy: yourProxy })')
     expect(out).toContain('every page with a test')
