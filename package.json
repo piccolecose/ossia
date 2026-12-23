@@ -20,7 +20,7 @@
     "url": "git+https://github.com/piccolecose/ossia.git"
   },
   "bin": {
-    "ossia": "./dist/cli.js"
+    "ossia": "dist/cli.js"
   },
   "files": [
     "dist",
