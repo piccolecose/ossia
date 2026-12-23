@@ -123,6 +123,12 @@ describe('ossiaProxy', () => {
       expect(rewrite.response.headers.get('x-middleware-rewrite')).toBe(login.href)
       expect(rewrite.identity?.visitor).toBeDefined()
     })
+
+    it('can be called with only a request, as tests of the existing proxy do', async () => {
+      const proxy = ossiaProxy(config, { proxy: () => new NextResponse(null, { status: 403 }) })
+      const response = await proxy(new NextRequest('http://localhost/api/keys'))
+      expect(response.status).toBe(403)
+    })
   })
 })
 

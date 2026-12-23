@@ -208,6 +208,12 @@ export const commands: Record<string, Command> = {
             : `Added the goal ${name}. Record it on the server with track('${name}').`,
         )
       }
+      for (const importer of result.clientImporters) {
+        lines.push(
+          caution(`! ${importer} is a client component that imports it.`) +
+            ' Wrap the pages that use it in <ossia.Provider>, or everyone there sees A.',
+        )
+      }
       return { data: result, text: lines.join('\n') }
     },
   },

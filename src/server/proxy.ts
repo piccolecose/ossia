@@ -21,9 +21,9 @@ export function ossiaProxy(config: Config, options: ProxyOptions = {}) {
   const has = (unit: string) => tests.some((test) => test.unit === unit)
   const units = { visitor: has('visitor'), account: has('account') }
 
-  return async (request: NextRequest, event: NextFetchEvent): Promise<Response> => {
+  return async (request: NextRequest, event?: NextFetchEvent): Promise<Response> => {
     const { identity, newVisitor } = await identify(request, units, options)
-    const response = (await options.proxy?.(request, event)) ?? NextResponse.next()
+    const response = (await options.proxy?.(request, event as NextFetchEvent)) ?? NextResponse.next()
     const result = new NextResponse(response.body, response)
     forward(request, result, encode(identity))
     if (newVisitor) {

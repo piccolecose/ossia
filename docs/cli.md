@@ -28,6 +28,8 @@ Give ossia [its own database user and schema](databases.md#extra-security-a-user
 
 Start testing a component. A new goal is added to `ossia.json`: as a browser goal if the component has a matching `data-goal`, or else as a server goal.
 
+It also lists any Client Components that import the file. Pages that use them need [`<ossia.Provider>`](components.md#client-components).
+
 | Option | Meaning |
 | --- | --- |
 | `--goal` | What decides the result. Defaults to `engaged` |
@@ -38,7 +40,7 @@ Start testing a component. A new goal is added to `ossia.json`: as a browser goa
 
 ## `generate`
 
-Update generated files. You rarely need this, because `next dev` does it for you. `--watch` keeps running, and `--force` overwrites a generated file that someone edited.
+Update generated files. You rarely need this, because `next dev` does it for you. `--watch` keeps running, and `--force` overwrites a generated file that someone edited. Your formatter can change spacing, semicolons, commas and quotes in them. That doesn't count as an edit.
 
 ## `check`
 

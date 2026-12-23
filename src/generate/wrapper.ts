@@ -60,7 +60,13 @@ export function wrapperState(content: string): 'clean' | 'edited' | 'conflict' |
   return checksum(text.slice(header[0].length)) === header[1] ? 'clean' : 'edited'
 }
 
-const checksum = (body: string) => createHash('sha256').update(body).digest('hex').slice(0, 8)
+/** True when two wrappers differ only in what a formatter changes. */
+export const sameCode = (a: string, b: string) => normalize(a) === normalize(b)
+
+// Formatters change spacing, semicolons, trailing commas and quotes. None of those is an edit.
+const normalize = (code: string) => code.replaceAll(/[\s;,]/g, '').replaceAll('"', "'")
+
+const checksum = (body: string) => createHash('sha256').update(normalize(body)).digest('hex').slice(0, 8)
 
 function checkMatch(a: Exports, b: Exports, pathA: string, pathB: string) {
   if (!a.default && a.components.length === 0) {

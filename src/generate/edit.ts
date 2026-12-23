@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { isName, NAME_RULE, type TestConfig, type Variant } from '../core/config.ts'
 import { Problem } from './problem.ts'
 import {
@@ -68,8 +68,26 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
     const [problem] = generate(root, { write: true }).problems
     if (problem) throw problem
   })
-  return { id: testId, file, ...paths, newGoal }
+  return { id: testId, file, ...paths, newGoal, clientImporters: findClientImporters(root, file) }
 }
+
+/** Client components that import `file`. Without <ossia.Provider> on the page, they always show variant A. */
+function findClientImporters(root: string, file: string): string[] {
+  const target = withoutExtension(file)
+  return listFiles(root, /\.[jt]sx?$/).filter((other) => {
+    const text = read(root, other) ?? ''
+    if (!/^\s*['"]use client['"]/.test(text)) return false
+    return [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].some(([, specifier = '']) => {
+      // ponytail: assumes an alias like @/ points at the root or src/. Read tsconfig paths if one points elsewhere.
+      const path = specifier.startsWith('.')
+        ? posix.join(posix.dirname(other), specifier)
+        : specifier.replace(/^[@~#]\//, '')
+      return [path, `src/${path}`].some((candidate) => withoutExtension(candidate) === target)
+    })
+  })
+}
+
+const withoutExtension = (path: string) => path.replace(/\.[jt]sx?$/, '').replace(/\/index$/, '')
 
 export interface PromoteOptions {
   dryRun: boolean

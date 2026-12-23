@@ -44,6 +44,16 @@ Someone changed `Hero.tsx` on another branch while you were testing it. Copy the
 
 Run `npx ossia generate` and commit the result.
 
+## Jest says `Cannot use import statement outside a module`
+
+ossia is published as ES modules only, and Jest runs CommonJS unless told otherwise. Let it transform ossia. With pnpm, the package sits deeper in `node_modules`, so allow both paths:
+
+```js
+transformIgnorePatterns: ['node_modules/(?!(?:\\.pnpm/[^/]+/node_modules/)?ossia/)']
+```
+
+`next/jest` replaces this setting with its own, so set it on the config that `createJestConfig` returns. Vitest needs nothing.
+
 ## Removing ossia
 
 1. Promote a variant of each test: `npx ossia list`, then `npx ossia promote <test> A`.

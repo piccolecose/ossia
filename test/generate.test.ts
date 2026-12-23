@@ -61,6 +61,14 @@ describe('split', () => {
     `)
   })
 
+  it('names the client components that import it, since they need <ossia.Provider>', () => {
+    write('src/Section.tsx', `'use client'\nimport Card from '@/src/Card'\nexport default () => <Card />\n`)
+    write('src/lib/Grid.tsx', `"use client";\nimport Card from "../Card";\nexport default () => <Card />\n`)
+    write('src/Page.tsx', `import Card from './Card'\nexport default () => <Card />\n`)
+    write('src/Other.tsx', `'use client'\nimport Cards from './Cards'\nexport default () => <Cards />\n`)
+    expect(splitCard().clientImporters).toEqual(['src/Section.tsx', 'src/lib/Grid.tsx'])
+  })
+
   it('keeps every kind of export working', () => {
     write(
       'src/Card.tsx',
@@ -194,6 +202,17 @@ describe('generate', () => {
     expect(generate(root, { write: true }).problems[0]?.message).toContain(message)
     expect(read('src/Card.tsx')).toBe(edited)
     expect(generate(root, { write: true, force: true }).changed).toEqual(['src/Card.tsx'])
+  })
+
+  it('treats a wrapper that a formatter rewrote as unchanged', () => {
+    splitCard()
+    const formatted = read('src/Card.tsx')
+      .replaceAll("'", '"')
+      .replaceAll(/^(import .*|const .*|export .*)$/gm, '$1;')
+      .replace('{ id:', '{\n  id:')
+    write('src/Card.tsx', formatted)
+    expect(generate(root, { write: true })).toEqual({ changed: [], problems: [] })
+    expect(read('src/Card.tsx')).toBe(formatted)
   })
 
   it('treats Windows line endings inside a setting as unchanged', () => {

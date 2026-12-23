@@ -66,6 +66,21 @@ Good to know:
 - If MySQL refuses the password without encryption, add `?ssl={}` to the address, or `?allowPublicKeyRetrieval=true` on a network you trust.
 - SQLite has no users, so this isn't available there.
 
+## Row-level security
+
+If every table in your database has row-level security, give ossia's tables a policy too. They hold totals and hashed IDs, not your customers' data, so your app's user can use every row. In PostgreSQL, with `app` as that user:
+
+```sql
+alter table ossia_enrolments enable row level security;
+alter table ossia_events enable row level security;
+alter table ossia_tests enable row level security;
+create policy app_all on ossia_enrolments to app using (true) with check (true);
+create policy app_all on ossia_events to app using (true) with check (true);
+create policy app_all on ossia_tests to app using (true) with check (true);
+```
+
+With Drizzle, add `.enableRLS()` to each table in the schema file `init` wrote, and put the policies in a migration from `drizzle-kit generate --custom`. Or skip all this with [a user for ossia](#extra-security-a-user-for-ossia), which keeps its tables in a schema of their own.
+
 ## Load
 
 ossia writes one row when someone first sees a test, and one for each goal. Showing a page needs no query.

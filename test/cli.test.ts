@@ -223,6 +223,8 @@ describe('init', () => {
     const { out } = ossia('init', '--yes')
     expect(read('src/proxy.ts')).toBe('export default function proxy() {}\n')
     expect(out).toContain('Do this yourself: Wrap the function in src/proxy.ts')
+    expect(out).toContain('export const proxy = ossiaProxy(ossia, { proxy: yourProxy })')
+    expect(out).toContain('every page with a test')
   })
 
   it('does not change anything without being told to', () => {
@@ -259,6 +261,16 @@ describe('a test from start to finish', () => {
     git('init')
     git('add', '.')
     git('commit', '-m', 'start')
+  })
+
+  it('says when a client component imports the tested one', () => {
+    write(
+      'src/List.tsx',
+      `'use client'\nimport { Card } from './Card'\nexport const List = () => <Card name="a" />\n`,
+    )
+    const { out } = ossia('split', 'src/Card.tsx')
+    expect(out).toContain('src/List.tsx is a client component')
+    expect(out).toContain('<ossia.Provider>')
   })
 
   it('splits, reports, stops and promotes', { timeout: 30_000 }, async () => {
