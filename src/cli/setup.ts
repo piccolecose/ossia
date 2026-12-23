@@ -11,6 +11,8 @@ export type Orm = 'drizzle' | 'prisma' | 'none'
 export interface Setup {
   /** `src/` or empty. */
   base: string
+  /** Extension for new files. */
+  ext: 'ts' | 'js'
   hasApp: boolean
   nextVersion?: string
   orm: Orm
@@ -18,6 +20,8 @@ export interface Setup {
   /** Existing files, by the job they do. */
   nextConfig?: string
   proxy?: string
+  /** The old name for proxy.ts, which runs where ossia cannot. */
+  middleware?: string
   server?: string
   route?: string
   /** Where the project creates its database client. */
@@ -28,6 +32,7 @@ export interface Setup {
 
 export function readSetup(root: string): Setup {
   const base = existsSync(join(root, 'src/app')) ? 'src/' : ''
+  const typed = existsSync(join(root, 'tsconfig.json'))
   const sources = listFiles(root, /\.[mc]?[jt]sx?$/)
   const first = (...files: string[]) => files.find((file) => existsSync(join(root, file)))
   const dependencies = readDependencies(root)
@@ -37,16 +42,20 @@ export function readSetup(root: string): Setup {
 
   return {
     base,
+    ext: typed ? 'ts' : 'js',
     hasApp: existsSync(join(root, base, 'app')),
     nextVersion: readVersion(root, 'next'),
     orm,
     dialect: readDialect(root, orm, dependencies),
-    nextConfig: first('next.config.ts', 'next.config.mjs', 'next.config.js'),
-    proxy: first(`${base}proxy.ts`, `${base}proxy.js`, `${base}middleware.ts`, `${base}middleware.js`),
+    nextConfig: first('next.config.ts', 'next.config.mts', 'next.config.mjs', 'next.config.js'),
+    proxy: first(`${base}proxy.ts`, `${base}proxy.js`),
+    middleware: first(`${base}middleware.ts`, `${base}middleware.js`),
     server: containing(/\bcreateOssia\s*\(/),
     route: first(`${base}app/api/ossia/route.ts`, `${base}app/api/ossia/route.js`),
     client: findClient(root, sources, orm),
-    alias: /"@\/\*"\s*:\s*\[\s*"(?:\.\/)?([^"*]*)\*"/.exec(read(root, 'tsconfig.json') ?? '')?.[1],
+    alias: /"@\/\*"\s*:\s*\[\s*"(?:\.\/)?([^"*]*)\*"/.exec(
+      read(root, typed ? 'tsconfig.json' : 'jsconfig.json') ?? '',
+    )?.[1],
   }
 }
 
@@ -83,11 +92,11 @@ function readDialect(root: string, orm: Orm, dependencies: Record<string, string
 export const prismaFile = (root: string) =>
   listFiles(root, /\.prisma$/).find((file) => /datasource\s+\w+\s*{/.test(read(root, file) ?? ''))
 
-/** The file or folder that Drizzle Kit reads tables from. */
+/** The file or folder that Drizzle Kit reads tables from, as written in its config. */
 export function drizzleSchemaPath(root: string): string | undefined {
   const [config] = listFiles(root, /^drizzle\.config\.[jt]s$/)
   const path = config && /schema\s*:\s*\[?\s*['"]([^'"]+)['"]/.exec(read(root, config) ?? '')?.[1]
-  return path?.replace(/^\.\//, '').replace(/\/?\*.*$/, '')
+  return path?.replace(/^\.\//, '')
 }
 
 function findClient(root: string, sources: string[], orm: Orm): Setup['client'] {
@@ -95,7 +104,7 @@ function findClient(root: string, sources: string[], orm: Orm): Setup['client'] 
   const pattern =
     orm === 'drizzle'
       ? /export\s+const\s+(\w+)[^=\n]*=[^;\n]*\bdrizzle\s*[(<]/
-      : /export\s+const\s+(\w+)[^=\n]*=[^;]*?new\s+PrismaClient\b/
+      : /export\s+const\s+(\w+)[^=\n]*=(?:(?!\bexport\b)[^;])*?new\s+PrismaClient\b/
   for (const file of sources) {
     const name = pattern.exec(readFileSync(join(root, file), 'utf8'))?.[1]
     if (name) return { file, name }

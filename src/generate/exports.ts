@@ -1,5 +1,14 @@
 import { parse } from '@babel/parser'
-import type { Declaration, Expression, File, Identifier, Node, StringLiteral } from '@babel/types'
+import type {
+  CallExpression,
+  Declaration,
+  Expression,
+  File,
+  Identifier,
+  Node,
+  StringLiteral,
+} from '@babel/types'
+import { Problem } from './problem.ts'
 
 export interface Exports {
   /** Whether there is a default export. */
@@ -35,6 +44,7 @@ export function readExports(source: string): Exports {
   const found: Exports = { default: false, components: [], values: [], types: [], settings: [], stars: [] }
   const { body } = parseSource(source).program
   const locals = new Map<string, Declaration>()
+  const settings = new Set<string>()
   for (const node of body) {
     const declaration = node.type === 'ExportNamedDeclaration' ? node.declaration : node
     for (const [name, value] of declared(declaration)) locals.set(name, value)
@@ -43,8 +53,7 @@ export function readExports(source: string): Exports {
   const add = (name: string, value: Declaration | undefined) => {
     if (name === 'default') found.default = true
     else if (value && isType(value)) found.types.push(name)
-    else if (value && !isComponent(name, value)) found.values.push(name)
-    else if (/^[A-Z]/.test(name)) found.components.push(name)
+    else if (value && isComponent(name, value)) found.components.push(name)
     else found.values.push(name)
   }
 
@@ -52,8 +61,14 @@ export function readExports(source: string): Exports {
     if (node.type === 'ExportDefaultDeclaration') found.default = true
     if (node.type === 'ExportAllDeclaration') found.stars.push(node.source.value)
     if (node.type !== 'ExportNamedDeclaration') continue
+    if (
+      node.declaration?.type === 'VariableDeclaration' &&
+      node.declaration.declarations.some((each) => each.id.type !== 'Identifier')
+    ) {
+      throw new Problem('ossia cannot follow a destructured export', 'Export each name on its own.')
+    }
     for (const [name, value] of declared(node.declaration)) {
-      if (ROUTE_SETTINGS.has(name)) found.settings.push(source.slice(node.start ?? 0, node.end ?? 0))
+      if (ROUTE_SETTINGS.has(name)) settings.add(source.slice(node.start ?? 0, node.end ?? 0))
       else add(name, value)
     }
     for (const specifier of node.specifiers) {
@@ -66,6 +81,7 @@ export function readExports(source: string): Exports {
       else add(name, node.source ? undefined : locals.get(local))
     }
   }
+  found.settings = [...settings]
   return found
 }
 
@@ -83,6 +99,7 @@ function declared(node: Node | null | undefined): [string, Declaration][] {
     case 'TSInterfaceDeclaration':
     case 'TSTypeAliasDeclaration':
     case 'TSEnumDeclaration':
+    case 'TSModuleDeclaration':
       return node.id?.type === 'Identifier' ? [[node.id.name, node]] : []
     default:
       return []
@@ -93,10 +110,22 @@ const isType = (node: Declaration) =>
   node.type === 'TSInterfaceDeclaration' || node.type === 'TSTypeAliasDeclaration'
 
 function isComponent(name: string, node: Declaration): boolean {
-  if (!/^[A-Z]/.test(name) || /^[A-Z0-9_]{2,}$/.test(name)) return false
+  if (!/^[A-Z]/.test(name)) return false
   if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') return true
-  return node.type === 'VariableDeclaration' && returnsComponent(node.declarations[0]?.init)
+  const value = node.type === 'VariableDeclaration' ? node.declarations[0]?.init : undefined
+  // `CONFIG = load()` is a constant, but `CTA = memo(...)` is a component.
+  const constant = /^[A-Z0-9_]+$/.test(name) && value?.type === 'CallExpression' && !wrapsComponent(value)
+  return !constant && returnsComponent(value)
 }
+
+/** The last part of what is being called, so `React.memo(...)` gives `memo`. */
+function calleeName({ callee }: CallExpression): string | undefined {
+  const name = callee.type === 'MemberExpression' ? callee.property : callee
+  return name.type === 'Identifier' ? name.name : undefined
+}
+
+const wrapsComponent = (call: CallExpression) =>
+  ['memo', 'forwardRef', 'lazy', 'dynamic'].includes(calleeName(call) ?? '')
 
 /** Functions, and calls such as `memo(...)`, `dynamic(...)` and styled templates. */
 function returnsComponent(value: Expression | null | undefined): boolean {
@@ -104,8 +133,7 @@ function returnsComponent(value: Expression | null | undefined): boolean {
     return returnsComponent(value.expression)
   }
   if (value?.type === 'CallExpression') {
-    const { callee } = value
-    return !(callee.type === 'Identifier' && callee.name === 'createContext')
+    return calleeName(value) !== 'createContext'
   }
   return [
     'ArrowFunctionExpression',

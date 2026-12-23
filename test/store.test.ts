@@ -61,13 +61,13 @@ describe.each(Object.entries(databases))('store on %s', (_, open) => {
     ])
   })
 
-  it('counts goals inside the window only, whatever order things arrive in', async () => {
+  it('counts goals inside the window only', async () => {
     const run = await store.startRun(card, NOW)
     const end = NOW + 7 * DAY
     const times = { before: NOW - 1, start: NOW, last: end - 1, end }
     for (const [visitor, at] of Object.entries(times)) {
-      await store.record({ id: visitor, visitor, goal: 'signup', at })
       await store.enrol(run, visitor, 'B', NOW)
+      await store.record({ id: visitor, visitor, goal: 'signup', at })
     }
     expect(await store.count(run)).toMatchObject([{ people: 4, goals: { signup: 2 } }])
   })
@@ -78,7 +78,7 @@ describe.each(Object.entries(databases))('store on %s', (_, open) => {
     await store.enrol(visitors, 'v1', 'A', NOW)
     await store.enrol(accounts, 'a1', 'B', NOW)
     await store.record({ id: '1', visitor: 'v1', account: 'a1', goal: 'signup', at: NOW })
-    await store.record({ id: '2', account: 'v1', goal: 'paid', at: NOW })
+    await store.record({ id: '2', account: 'v1', goal: 'signup', at: NOW })
     expect(await store.count(visitors)).toMatchObject([{ variant: 'A', goals: { signup: 1 } }])
     expect(await store.count(accounts)).toMatchObject([{ variant: 'B', goals: { signup: 1 } }])
   })
@@ -99,13 +99,37 @@ describe.each(Object.entries(databases))('store on %s', (_, open) => {
     expect(finished?.results).toEqual(before)
   })
 
-  it('keeps events that another test still needs, and drops ones nobody needs', async () => {
+  it('credits leaving a page to the test on that page', async () => {
+    const hero = await store.startRun({ ...card, id: 'hero' }, NOW)
+    const run = await store.startRun(card, NOW)
+    for (const each of [hero, run]) await store.enrol(each, 'ada', 'A', NOW)
+    await store.record({ id: '1', visitor: 'ada', goal: 'engaged:hero', at: NOW })
+    await store.record({ id: '2', visitor: 'ada', goal: 'signup', at: NOW })
+    expect(await store.count(hero)).toMatchObject([{ goals: { engaged: 1, signup: 1 } }])
+    expect(await store.count(run)).toMatchObject([{ goals: { signup: 1 } }])
+    expect(await store.count(run)).not.toMatchObject([{ goals: { engaged: 1 } }])
+  })
+
+  it('saves nothing about people who are in no test', async () => {
+    expect(await store.record({ id: '1', visitor: 'stranger', goal: 'signup', at: NOW })).toBe(false)
+    expect(await rows('ossia_events')).toBe(0)
+  })
+
+  it('deletes any number of rows', async () => {
+    const run = await store.startRun(card, NOW)
+    const people = Array.from({ length: 1_100 }, (_, i) => `v${i}`)
+    await Promise.all(people.map((visitor) => store.enrol(run, visitor, 'A', NOW)))
+    await store.prune(NOW + 35 * DAY)
+    expect(await rows('ossia_enrolments')).toBe(0)
+    expect((await store.readRuns())[0]?.results).toMatchObject([{ people: 1_100 }])
+  })
+
+  it('keeps events that another test still needs', async () => {
     const short = await store.startRun({ ...card, days: 1, window: 1 }, NOW)
     const long = await store.startRun({ ...card, id: 'hero' }, NOW)
     await store.enrol(short, 'ada', 'A', NOW)
     await store.enrol(long, 'ada', 'A', NOW)
     await store.record({ id: '1', visitor: 'ada', goal: 'signup', at: NOW })
-    await store.record({ id: '2', visitor: 'stranger', goal: 'signup', at: NOW })
     await store.prune(NOW + 3 * DAY)
     expect(await rows('ossia_events')).toBe(1)
     expect(await store.count(long)).toMatchObject([{ goals: { signup: 1 } }])

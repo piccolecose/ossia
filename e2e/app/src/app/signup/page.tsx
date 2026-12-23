@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ossia, track } from '@/ossia.server'
 
 async function signUp() {
@@ -13,6 +14,7 @@ async function optOut() {
 export default function SignUp() {
   return (
     <form action={signUp}>
+      <Link href="/">Home</Link>
       <button type="submit">Create account</button>
       <button type="submit" formAction={optOut}>
         Do not measure me

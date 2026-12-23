@@ -40,6 +40,5 @@ let watching = false
 function startWatching() {
   if (watching) return
   watching = true
-  const stop = watchProject(findRoot(process.cwd()), (message) => console.log(`[ossia] ${message}`))
-  process.once('exit', stop)
+  watchProject(findRoot(process.cwd()), (message) => console.log(`[ossia] ${message}`))
 }

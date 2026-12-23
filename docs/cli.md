@@ -53,6 +53,7 @@ Keep one variant and delete the other. The variants must be committed first, so 
 | --- | --- |
 | `--dry-run` | Show the changes only |
 | `--no-check` | Skip type checking |
+| `--force` | Delete variants that aren't committed |
 
 ## `plan`
 

@@ -76,3 +76,14 @@ describe('stats', () => {
     expect(detectable(0.0422, 20_000) / 0.0422).toBeCloseTo(0.197, 3)
   })
 })
+
+describe('with a lot of people', () => {
+  it('stays exact and quick', () => {
+    const a = { people: 1_000_000, conversions: 500_000 }
+    const b = { people: 1_000_000, conversions: 501_000 }
+    const start = performance.now()
+    expect(odds(a, b) + odds(b, a)).toBeCloseTo(1, 6)
+    expect(odds(a, b)).toBeCloseTo(0.9214, 3)
+    expect(performance.now() - start).toBeLessThan(1_000)
+  })
+})

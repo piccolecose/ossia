@@ -41,4 +41,4 @@ await track('project.created', { account: accountId })
 | `account` | The account it belongs to, when nobody is signed in to this request |
 | `visitor` | A value you saved from `visitor()` |
 
-It returns `{ ok: true }`, or `{ ok: false, reason }`. The reason is `"unknown goal"`, `"not measured"` (someone who opted out, a crawler, or no visitor or account to attach it to) or `"failed"`.
+It returns `{ ok: true }`, or `{ ok: false, reason }`. The reason is `"unknown goal"`, `"not measured"` (someone who is in no test, opted out or is a crawler, or there is no visitor or account to attach it to) or `"failed"`.

@@ -139,7 +139,7 @@ function findPairs(root: string, suffixes: [string, string]): string[] {
   })
 }
 
-export const listComponents = (root: string) => listFiles(root, COMPONENT)
+const listComponents = (root: string) => listFiles(root, COMPONENT)
 
 /** Files in the project, relative to the root, with forward slashes. */
 export function listFiles(root: string, pattern: RegExp): string[] {

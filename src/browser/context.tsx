@@ -3,8 +3,8 @@
 import { createContext, type ReactNode } from 'react'
 import type { Variant } from '../core/config.ts'
 
-/** What to show for each test, and when it was decided. A null time means "do not record this". */
-export type Choices = Promise<Record<string, { variant: Variant; at: number | null }>>
+/** What to show for each test, and whether to record it. */
+export type Choices = Promise<Record<string, { variant: Variant; enrol: boolean }>>
 
 export const ChoicesContext = createContext<Choices | null>(null)
 

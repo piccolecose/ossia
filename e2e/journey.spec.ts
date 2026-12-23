@@ -14,7 +14,7 @@ function query(sql: string): Record<string, unknown>[] {
   }
 }
 const enrolments = () => query('select test_id, variant, unit_key from ossia_enrolments')
-const goals = () => query('select goal from ossia_events').map(({ goal }) => goal)
+const goals = () => query('select goal from ossia_events order by goal').map(({ goal }) => goal)
 const tested = async (page: Page) => {
   const main = page.locator('main')
   for (const label of people) await expect(main).toContainText(new RegExp(`${label} [AB]`))
@@ -79,7 +79,24 @@ test('a link that was only prefetched does not count, but following it does', as
   await expect(page.getByRole('heading')).toHaveText(/Pricing [AB]/)
   await expect(page).toHaveTitle('Prices')
   await expect.poll(() => enrolments().map(({ test_id }) => test_id)).toContain('pricing-page')
-  await expect.poll(goals).toEqual(['engaged'])
+  await expect.poll(goals).toEqual(['engaged:buy', 'engaged:hero', 'engaged:offer'])
+
+  // Arriving does not count as leaving. Going somewhere else does.
+  await page.goBack()
+  await page.goForward()
+  await expect(page.getByRole('heading')).toHaveText(/Pricing [AB]/)
+  expect(goals()).not.toContain('engaged:pricing-page')
+  await page.getByRole('link', { name: 'Sign up' }).click()
+  await expect.poll(goals).toContain('engaged:pricing-page')
+})
+
+test('a goal reached before seeing the test does not count', async ({ page }) => {
+  await page.goto('./signup')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.waitForTimeout(1_000)
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect.poll(() => enrolments().length).toBe(3)
+  expect(goals()).toEqual([])
 })
 
 test('goals are recorded from the server and the browser', async ({ page }) => {

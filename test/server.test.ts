@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('handler', () => {
-  const seen = { id: 'card', version: 1, at: NOW }
+  const seen = { id: 'card', version: 1 }
 
   it('enrols someone once, in the variant they were shown', async () => {
     const { handler } = start()
@@ -60,9 +60,20 @@ describe('handler', () => {
     ])
   })
 
-  it('ignores a variant or time invented by the browser', async () => {
-    await start().handler(post({ ...seen, at: 0, variant: 'B' }))
-    expect(rows('enrolments')).toMatchObject([{ enrolled_at: NOW }])
+  it('allows for a slow connection, but not for a time the browser made up', async () => {
+    await start().handler(post({ ...seen, waited: 6_000 }))
+    await start().handler(post({ ...seen, waited: 1e12 }, { 'x-ossia': 'visitor=grace' }))
+    await start().handler(post({ ...seen, waited: -5 }, { 'x-ossia': 'visitor=joan' }))
+    expect(rows('enrolments').map((row) => Number(row.enrolled_at) - NOW)).toEqual([-6_000, -60_000, 0])
+  })
+
+  it('credits leaving a page to a known test only', async () => {
+    const { handler } = start()
+    await handler(post(seen))
+    expect((await handler(post({ goal: 'engaged', id: 'card' }))).status).toBe(202)
+    expect((await handler(post({ goal: 'engaged', id: 'nope' }))).status).toBe(403)
+    expect((await handler(post({ goal: 'engaged' }))).status).toBe(403)
+    expect(rows('events')).toMatchObject([{ goal: 'engaged:card' }])
   })
 
   it.each([
@@ -120,6 +131,12 @@ describe('handler', () => {
 })
 
 describe('track', () => {
+  beforeEach(async () => {
+    const { handler } = start()
+    await handler(post({ id: 'card', version: 1 }))
+    await handler(post({ id: 'editor', version: 1 }, { 'x-ossia': `account=${account}` }))
+  })
+
   it('records a goal for the current visitor', async () => {
     expect(await start().track('signup')).toEqual({ ok: true })
     expect(rows('events')).toMatchObject([{ visitor_key: visitor, account_key: null, goal: 'signup' }])
@@ -135,6 +152,7 @@ describe('track', () => {
     requestHeaders.current = new Headers()
     const { track } = start()
     expect(await track('signup')).toEqual({ ok: false, reason: 'not measured' })
+    expect(await track('signup', { account: 'in no test' })).toEqual({ ok: false, reason: 'not measured' })
     await track('signup', { account: 'acme' })
     await track('signup', { visitor })
     expect(rows('events')).toMatchObject([{ account_key: account }, { visitor_key: visitor }])
@@ -162,9 +180,7 @@ describe('results', () => {
     const ossia = start()
     for (let i = 0; i < 40; i++) {
       requestHeaders.current = new Headers({ 'x-ossia': `visitor=${unitKey('visitor', `${i}`)}` })
-      await ossia.handler(
-        post({ id: 'card', version: 1, at: NOW }, Object.fromEntries(requestHeaders.current)),
-      )
+      await ossia.handler(post({ id: 'card', version: 1 }, Object.fromEntries(requestHeaders.current)))
       if (i % 2) await ossia.track('signup')
     }
     const [running] = await ossia.reports()
@@ -182,10 +198,10 @@ describe('results', () => {
 
   it('takes nobody new once a test has closed', async () => {
     const { handler } = start()
-    await handler(post({ id: 'card', version: 1, at: NOW }))
+    await handler(post({ id: 'card', version: 1 }))
     vi.setSystemTime(NOW + 29 * DAY)
     const late = { 'x-ossia': 'visitor=late' }
-    expect((await handler(post({ id: 'card', version: 1, at: NOW + 29 * DAY }, late))).status).toBe(202)
+    expect((await handler(post({ id: 'card', version: 1 }, late))).status).toBe(202)
     expect(rows('enrolments')).toHaveLength(1)
   })
 })
@@ -193,7 +209,7 @@ describe('results', () => {
 describe('privacy', () => {
   it('opts someone out and deletes what was held', async () => {
     const ossia = start()
-    await ossia.handler(post({ id: 'card', version: 1, at: NOW }))
+    await ossia.handler(post({ id: 'card', version: 1 }))
     await ossia.track('signup')
     await ossia.optOut()
     expect(jar.set).toHaveBeenCalledWith('ossia', 'off', expect.objectContaining({ maxAge: 365 * 86_400 }))
@@ -202,7 +218,9 @@ describe('privacy', () => {
 
   it('forgets an account', async () => {
     const ossia = start()
+    await ossia.handler(post({ id: 'editor', version: 1 }, { 'x-ossia': `account=${account}` }))
     await ossia.track('signup', { account: 'acme' })
+    expect(rows('events')).toHaveLength(1)
     await ossia.forget({ account: 'acme' })
     expect(rows('events')).toEqual([])
   })

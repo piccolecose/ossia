@@ -1,6 +1,6 @@
 # Getting started
 
-You need Next.js 16 with the App Router, Node.js 22.13 or later, and a PostgreSQL, MySQL or SQLite database.
+You need Next.js 16 with the App Router (and `proxy.ts`, not the older `middleware.ts`), Node.js 22.13 or later, and a PostgreSQL, MySQL or SQLite database.
 
 ## 1. Set up
 

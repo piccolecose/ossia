@@ -3,9 +3,9 @@ import { decode, HEADER, type Identity } from './identity.ts'
 const MAX_BYTES = 2_048
 
 interface Actions {
-  enrol(identity: Identity, event: { id: string; version: number; at: number }): Promise<string>
+  enrol(identity: Identity, event: { id: string; version: number; waited: number }): Promise<string>
   /** Resolves to null when the browser is not allowed to record the goal. */
-  goal(identity: Identity, goal: string): Promise<unknown>
+  goal(identity: Identity, goal: string, testId?: string): Promise<unknown>
   stop(id: string): Promise<void>
   may(): Promise<boolean>
   onError(error: unknown): void
@@ -35,15 +35,16 @@ export function createHandler(actions: Actions) {
       actions.onError(new Error('proxy.ts did not run for /api/ossia. Check the "matcher" in proxy.ts.'))
       return reply(500, 'proxy.ts did not run for this route')
     }
-    const { id, version, at, goal } = event
+    const { id, version, waited, goal } = event
     if (typeof goal === 'string') {
-      return (await actions.goal(identity, goal)) === null ? reply(403, 'Not a browser goal') : accepted()
+      const result = await actions.goal(identity, goal, typeof id === 'string' ? id : undefined)
+      return result === null ? reply(403, 'Not a browser goal') : accepted()
     }
-    if (typeof id !== 'string' || typeof version !== 'number' || typeof at !== 'number') {
+    if (typeof id !== 'string' || typeof version !== 'number') {
       return reply(400, 'Expected a goal or a test')
     }
     // During a deploy, an older server may not know a new test yet. The browser tries again on 404.
-    return (await actions.enrol(identity, { id, version, at })) === 'unknown test'
+    return (await actions.enrol(identity, { id, version, waited: Number(waited) || 0 })) === 'unknown test'
       ? reply(404, 'No such test')
       : accepted()
   }

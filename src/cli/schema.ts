@@ -57,13 +57,13 @@ const TABLES: Table[] = [
       text('id', 64),
       optional(text('visitor_key', 32)),
       optional(text('account_key', 32)),
-      text('goal', 64),
+      text('goal', 80),
       time('occurred_at'),
     ],
     key: ['id'],
     indexes: [
-      { name: 'ossia_events_visitor', columns: ['visitor_key', 'occurred_at'] },
-      { name: 'ossia_events_account', columns: ['account_key', 'occurred_at'] },
+      { name: 'ossia_events_visitor', columns: ['visitor_key', 'occurred_at', 'goal'] },
+      { name: 'ossia_events_account', columns: ['account_key', 'occurred_at', 'goal'] },
       { name: 'ossia_events_time', columns: ['occurred_at'] },
     ],
   },
@@ -92,6 +92,8 @@ export function sqlSchema(dialect: Dialect): string[] {
     ...indexes.map((index) => `create index ${index.name} on ${name} (${index.columns.join(', ')})`),
   ])
 }
+
+export const sqlFile = (dialect: Dialect) => `${sqlSchema(dialect).join(';\n\n')};\n`
 
 export function drizzleSchema(dialect: Dialect): string {
   const { module, table, types } = {

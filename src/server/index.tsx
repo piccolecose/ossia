@@ -4,7 +4,7 @@ import { unstable_rethrow } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { ChoicesProvider } from '../browser/context.tsx'
 import { assign, unitKey } from '../core/assign.ts'
-import { type Config, type ENGAGED, parseConfig, type Test } from '../core/config.ts'
+import { type Config, ENGAGED, parseConfig, type Test } from '../core/config.ts'
 import { closesAt } from '../core/report.ts'
 import { COOKIE, OPT_OUT_SECONDS, OPTED_OUT } from './cookie.ts'
 import type { Database } from './database.ts'
@@ -45,7 +45,7 @@ export function createOssia<const C extends Config>({
   authorize,
   onError = (error) => console.error('[ossia]', error),
 }: OssiaOptions<C>) {
-  type Goal = Extract<keyof C['goals'], string> | typeof ENGAGED
+  type Goal = Extract<keyof C['goals'], string>
   const project = parseConfig(config)
   const store = createStore(database)
   const runs = new Map<string, { run: StoredRun; readAt: number }>()
@@ -66,14 +66,14 @@ export function createOssia<const C extends Config>({
     store.prune(now).catch(onError)
   }
 
-  async function enrol(identity: Identity, event: { id: string; version: number; at: number }) {
+  async function enrol(identity: Identity, event: { id: string; version: number; waited: number }) {
     const test = project.tests.find((each) => each.id === event.id && each.version === event.version)
     if (!test) return 'unknown test'
     const key = identity[test.unit]
     if (!key) return 'not measured'
     const now = Date.now()
-    // The render time comes from the browser, so only believe it within reason.
-    const at = event.at <= now && event.at > now - 60 * MINUTE ? event.at : now
+    // The browser says how long it took to get through, which is only believed within reason.
+    const at = now - Math.min(Math.max(event.waited, 0), MINUTE)
     const run = await currentRun(test, now)
     if (at < closesAt(run)) await store.enrol(run, key, assign(test, key), at)
     pruneSometimes(now)
@@ -81,12 +81,11 @@ export function createOssia<const C extends Config>({
   }
 
   async function record(identity: Identity, goal: string, id?: string): Promise<TrackResult> {
-    if (!project.goals.has(goal)) return { ok: false, reason: 'unknown goal' }
     const { visitor, account } = identity
     if (project.tests.length === 0 || (!visitor && !account)) return { ok: false, reason: 'not measured' }
     const eventId = id ? createHash('sha256').update(`${goal}:${id}`).digest('hex') : randomUUID()
-    await withTimeout(store.record({ id: eventId, visitor, account, goal, at: Date.now() }))
-    return { ok: true }
+    const measured = await withTimeout(store.record({ id: eventId, visitor, account, goal, at: Date.now() }))
+    return measured ? { ok: true } : { ok: false, reason: 'not measured' }
   }
 
   async function requestIdentity(): Promise<Identity | null> {
@@ -103,15 +102,15 @@ export function createOssia<const C extends Config>({
   const ossia = {
     /** Record a goal. Never throws, so it cannot break the code around it. */
     async track(goal: Goal, options: TrackOptions = {}): Promise<TrackResult> {
+      if (goal === ENGAGED || !project.goals.has(goal)) {
+        onError(new Error(`"${goal}" is not declared in ossia.json`))
+        return { ok: false, reason: 'unknown goal' }
+      }
       const identity = (await requestIdentity()) ?? {}
       if (options.account) identity.account = unitKey('account', options.account)
       if (options.visitor) identity.visitor = options.visitor
       try {
-        const result = await record(identity, goal, options.id)
-        if (!result.ok && result.reason === 'unknown goal') {
-          onError(new Error(`"${goal}" is not declared in ossia.json`))
-        }
-        return result
+        return await record(identity, goal, options.id)
       } catch (error) {
         onError(error)
         return { ok: false, reason: 'failed' }
@@ -168,7 +167,11 @@ export function createOssia<const C extends Config>({
 
   const handler = createHandler({
     enrol: (identity, event) => withTimeout(enrol(identity, event)),
-    async goal(identity, goal) {
+    async goal(identity, goal, testId) {
+      if (goal === ENGAGED) {
+        const known = project.tests.some((test) => test.id === testId)
+        return known ? record(identity, `${ENGAGED}:${testId}`) : null
+      }
       if (project.goals.get(goal) === 'browser') return record(identity, goal)
       if (process.env.NODE_ENV !== 'production') {
         console.warn(

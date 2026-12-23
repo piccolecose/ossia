@@ -28,7 +28,7 @@ const files = () =>
 const git = (...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root })
 const splitCard = (options = {}) => split(root, join(root, 'src/Card.tsx'), options)
-const keep = { dryRun: false, check: false }
+const keep = { dryRun: false, check: false, force: true }
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'ossia-'))
@@ -108,6 +108,41 @@ export default function Page() { return null }
     expect(page).toContain(`export const dynamic = 'force-dynamic'`)
   })
 
+  it.each([
+    ['CTA', 'export function CTA() { return null }', 'split(test, CTAA, CTAB)'],
+    ['a wrapped CTA', 'export const CTA = memo(() => null)', 'split(test, CTAA, CTAB)'],
+    ['constants', 'export const LIMITS = load()', 'export { LIMITS }'],
+    ['React.createContext', 'export const Theme = React.createContext(null)', 'export { Theme }'],
+    ['things from other files', `export { Sizes } from './sizes'`, 'export { Sizes }'],
+    ['whole modules', `export * as Icons from './icons'`, 'export { Icons }'],
+    ['namespaces', 'export namespace Shapes { export const a = 1 }', 'export { Shapes }'],
+    ['private destructuring', 'const { a } = b', 'split(test, VariantA'],
+  ])('understands %s', (_, source, expected) => {
+    write('src/Card.tsx', `${source}\nexport default function Card() { return null }\n`)
+    splitCard()
+    expect(read('src/Card.tsx')).toContain(expected)
+  })
+
+  it('writes JavaScript for a .jsx file', () => {
+    write('src/Card.jsx', 'export default function Card() { return null }\n')
+    split(root, join(root, 'src/Card.jsx'), {})
+    expect(read('src/Card.jsx')).not.toContain('as const')
+  })
+
+  it('refuses exports it cannot follow, and pages that never see a request', () => {
+    const Page = 'export default function Page() { return null }\n'
+    write('src/Card.tsx', `export const { useCard } = make()\n${Page}`)
+    expect(() => splitCard()).toThrow('destructured')
+    write('src/Card.tsx', `export const dynamic = 'force-static'\n${Page}`)
+    expect(() => splitCard()).toThrow('ahead of time')
+  })
+
+  it('writes a statement with two settings once', () => {
+    write('src/Card.tsx', 'export const maxDuration = 5, revalidate = 60\nexport default () => null\n')
+    splitCard()
+    expect(read('src/Card.tsx').match(/revalidate/g)).toHaveLength(1)
+  })
+
   it('changes nothing when it fails', () => {
     write('src/Card.tsx', 'export const colour = "red"\n')
     const before = files()
@@ -161,6 +196,15 @@ describe('generate', () => {
     expect(generate(root, { write: true, force: true }).changed).toEqual(['src/Card.tsx'])
   })
 
+  it('treats Windows line endings inside a setting as unchanged', () => {
+    write(
+      'src/Card.tsx',
+      `export const preferredRegion = [\r\n  'iad1',\r\n]\r\nexport default () => null\r\n`,
+    )
+    splitCard()
+    expect(generate(root, { write: false })).toEqual({ changed: [], problems: [] })
+  })
+
   it('treats Windows line endings as unchanged', () => {
     splitCard()
     write('src/Card.tsx', read('src/Card.tsx').replaceAll('\n', '\r\n'))
@@ -208,13 +252,26 @@ describe('promote', () => {
   it('will not delete uncommitted work', () => {
     git('init', '-q')
     splitCard()
-    expect(() => promote(root, 'card', 'A', keep)).toThrow('not committed')
+    const careful = { ...keep, force: false }
+    expect(() => promote(root, 'card', 'A', careful)).toThrow('not committed')
     git('add', '.')
     git('commit', '-qm', 'split')
     expect(promote(root, 'card', 'A', { ...keep, dryRun: true }).removed).toHaveLength(2)
     expect(files()).toContain('src/Card_A.tsx')
-    promote(root, 'card', 'A', keep)
+    promote(root, 'card', 'A', careful)
     expect(files()).toEqual(['ossia.json', 'src/Card.tsx'])
+  })
+
+  it('does not guess when Git cannot say what is committed', () => {
+    splitCard()
+    expect(() => promote(root, 'card', 'A', { ...keep, force: false })).toThrow('Git could not say')
+    expect(files()).toContain('src/Card_B.tsx')
+  })
+
+  it('refuses when the winner needs the loser', () => {
+    splitCard()
+    write('src/Card_B.tsx', `import { SIZES } from './Card_A'\nexport default () => SIZES`)
+    expect(() => promote(root, 'card', 'B', keep)).toThrow('src/Card_B.tsx imports Card_A directly')
   })
 
   it('refuses while something imports a variant directly', () => {
@@ -229,7 +286,7 @@ describe('promote', () => {
     write('node_modules/.bin/tsc', '#!/bin/sh\necho "src/Page.tsx: error TS1"\nexit 2\n')
     execFileSync('chmod', ['+x', join(root, 'node_modules/.bin/tsc')])
     const before = files()
-    expect(() => promote(root, 'card', 'B', { dryRun: false, check: true })).toThrow('error TS1')
+    expect(() => promote(root, 'card', 'B', { ...keep, check: true })).toThrow('error TS1')
     expect(files()).toEqual(before)
     expect(JSON.parse(read('ossia.json')).tests).toHaveProperty('card')
   })

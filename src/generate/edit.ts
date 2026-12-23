@@ -6,7 +6,7 @@ import { Problem } from './problem.ts'
 import {
   addTest,
   generate,
-  listComponents,
+  listFiles,
   newId,
   read,
   readConfig,
@@ -62,7 +62,6 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
 
   transaction(root, ['ossia.json', file, paths.A, paths.B], () => {
     writeConfig(root, config)
-    readProject(root)
     renameSync(join(root, file), join(root, paths.A))
     writeFileSync(join(root, paths.B), source)
     const [problem] = generate(root, { write: true }).problems
@@ -75,6 +74,8 @@ export interface PromoteOptions {
   dryRun: boolean
   /** Whether to run the project's type checker, and undo everything if it fails. */
   check: boolean
+  /** Delete the variants even if Git could not bring them back. */
+  force?: boolean
 }
 
 /** Replace a test with one of its variants. */
@@ -92,11 +93,11 @@ export function promote(root: string, id: string, variant: Variant, options: Pro
   if (wrapper !== undefined && wrapperState(wrapper) !== 'clean') {
     throw new Problem(`${test.file} was edited by hand`, 'Move the change into the variants, then try again.')
   }
-  checkImports(root, files)
+  checkImports(root, paths[variant], paths[variant === 'A' ? 'B' : 'A'])
 
   const result = { id, variant, file: test.file, removed: files }
   if (options.dryRun) return result
-  checkCommitted(root, files)
+  if (!options.force) checkCommitted(root, files)
   transaction(root, ['ossia.json', test.file, ...files], () => {
     writeFileSync(join(root, test.file), winner)
     for (const file of files) rmSync(join(root, file), { force: true })
@@ -108,17 +109,24 @@ export function promote(root: string, id: string, variant: Variant, options: Pro
   return result
 }
 
-/** Variants are about to disappear, so nothing else may import them. */
-function checkImports(root: string, files: string[]) {
-  const names = files.map((file) => basename(file).replace(/\.[jt]sx$/, ''))
-  const pattern = new RegExp(
-    `['"/](${names.map((name) => name.replace(/[.[\]()+*?^$|{}\\]/g, '\\$&')).join('|')})(\\.[jt]sx?)?['"]`,
-  )
-  for (const file of listComponents(root)) {
+/** Variants are about to disappear, so nothing may import them, and the winner may not import the loser. */
+function checkImports(root: string, winner: string, loser: string) {
+  const imports = (source: string, files: string[]) => {
+    const names = files.map((file) =>
+      basename(file)
+        .replace(/\.[jt]sx$/, '')
+        .replace(/[.[\]()+*?^$|{}\\]/g, '\\$&'),
+    )
+    return new RegExp(`['"/](${names.join('|')})(\\.[jt]sx?)?['"]`).exec(source)?.[1]
+  }
+  for (const file of listFiles(root, /\.[cm]?[jt]sx?$/)) {
     const source = readFileSync(join(root, file), 'utf8')
-    if (files.includes(file) || wrapperState(source) !== 'foreign') continue
-    const match = pattern.exec(source)
-    if (match) throw new Problem(`${file} imports ${match[1]} directly`, 'Import the original name instead.')
+    if (file === loser || wrapperState(source) !== 'foreign') continue
+    const name = imports(source, file === winner ? [loser] : [winner, loser])
+    if (!name) continue
+    const fix =
+      file === winner ? 'Move what they share into its own file.' : 'Import the original name instead.'
+    throw new Problem(`${file} imports ${name} directly`, fix)
   }
 }
 
@@ -132,12 +140,15 @@ function checkCommitted(root: string, files: string[]) {
       stdio: ['ignore', 'pipe', 'ignore'],
     })
   } catch {
-    return
+    throw new Problem(
+      'Git could not say whether the variants are committed',
+      'Use a Git repository, or pass `--force` to delete them anyway.',
+    )
   }
   if (status.trim()) {
     throw new Problem(
       'The variants have changes that are not committed',
-      'Commit them first, so you can go back.',
+      'Commit them first so that you can go back, or pass `--force`.',
     )
   }
 }

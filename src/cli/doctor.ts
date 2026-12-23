@@ -3,7 +3,7 @@ import { generate, read } from '../generate/project.ts'
 import { type Connection, connect } from './database.ts'
 import { findProxyProblem } from './proxy.ts'
 import { tableNames } from './schema.ts'
-import { readSetup } from './setup.ts'
+import { readSetup, type Setup } from './setup.ts'
 
 export interface Check {
   name: string
@@ -25,15 +25,17 @@ export async function runDoctor(root: string, url?: string): Promise<Check[]> {
     checkFiles(root),
     check('Server file calls createOssia', setup.server !== undefined, 'Run `npx ossia init`.'),
     check('Events route', contains(setup.route, '.handler'), 'Run `npx ossia init`.'),
-    checkProxy(root, setup.proxy),
+    checkProxy(root, setup),
     check('Next.js config uses withOssia', contains(setup.nextConfig, 'withOssia'), 'Run `npx ossia init`.'),
     await checkDatabase(root, url),
   ]
 }
 
-function checkProxy(root: string, file: string | undefined): Check {
+function checkProxy(root: string, { proxy, middleware }: Setup): Check {
   const name = 'proxy.ts runs ossiaProxy'
-  const fix = findProxyProblem((file && read(root, file)) ?? '')
+  const fix = middleware
+    ? `Rename ${middleware} with \`npx @next/codemod@latest middleware-to-proxy .\`.`
+    : findProxyProblem((proxy && read(root, proxy)) ?? '')
   return { name, ok: fix === undefined, fix }
 }
 

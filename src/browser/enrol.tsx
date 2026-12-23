@@ -1,31 +1,23 @@
 'use client'
 
 import { useEffect } from 'react'
-import { send } from './send.ts'
+import { type BrowserEvent, send } from './send.ts'
 
 /** Already reported since the page loaded. The server ignores repeats after that. */
 const sent = new Set<string>()
 
-export interface EnrolProps {
-  id: string
-  version: number
-  at: number
+function sendOnce(key: string, event: BrowserEvent) {
+  if (sent.has(key)) return
+  sent.add(key)
+  send(event)
 }
 
 /** Count someone once the tested component is on screen in a live page. Prefetched pages never get here. */
-export function Enrol({ id, version, at }: EnrolProps) {
+export function Enrol({ id, version }: { id: string; version: number }) {
   useEffect(() => {
-    const key = `${id}@${version}`
-    if (!sent.has(key)) {
-      sent.add(key)
-      send({ id, version, at })
-    }
-    return onLeave(() => {
-      if (sent.has('engaged')) return
-      sent.add('engaged')
-      send({ goal: 'engaged' })
-    })
-  }, [id, version, at])
+    sendOnce(`${id}@${version}`, { id, version })
+    return onLeave(() => sendOnce(`${id}@${version} engaged`, { goal: 'engaged', id }))
+  }, [id, version])
   return null
 }
 

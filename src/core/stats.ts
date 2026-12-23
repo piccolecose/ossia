@@ -77,9 +77,11 @@ const posterior = ({ people, conversions }: Count): Beta => [conversions + 1, pe
 
 /** Exact P(X > Y) for two Beta distributions with whole-number parameters. */
 function chanceHigher([ax, bx]: Beta, [ay, by]: Beta): number {
+  let term = logBeta(ay, bx + by) - logBeta(ay, by)
   let total = 0
   for (let i = 0; i < ax; i++) {
-    total += Math.exp(logBeta(ay + i, bx + by) - Math.log(bx + i) - logBeta(1 + i, bx) - logBeta(ay, by))
+    total += Math.exp(term)
+    term += Math.log(((ay + i) * (bx + i)) / ((ay + i + bx + by) * (1 + i)))
   }
   return Math.min(1, total)
 }

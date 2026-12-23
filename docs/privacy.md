@@ -7,7 +7,7 @@ This page describes what ossia does. It isn't legal advice.
 | Where | What | For how long |
 | --- | --- | --- |
 | Cookie `ossia` | A random ID | 90 days, not extended by later visits |
-| Your database | A hash of that ID, the variant, and the goals reached with their times | Until the test finishes |
+| Your database | A hash of that ID, the variant, and the goals reached with their times | Until every test running at the time has finished |
 | Your database | Daily totals for each variant | Until you delete them |
 
 ossia doesn't store IP addresses, browser details, page addresses, names or email addresses. If you test by account, it stores a hash of the account ID. Nothing leaves your servers.

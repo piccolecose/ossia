@@ -104,6 +104,37 @@ describe('init', () => {
     expect(read('prisma/schema.prisma')).toContain('model OssiaTests')
   })
 
+  it('writes JavaScript for a JavaScript project', () => {
+    rmSync(join(root, 'tsconfig.json'))
+    write('jsconfig.json', '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }')
+    write('drizzle.config.js', `export default { dialect: 'postgresql', schema: './src/db/schema.js' }`)
+    write('src/db/schema.js', 'export const users = {}\n')
+    expect(ossia('init', '--yes')).toMatchObject({ status: 0, err: '' })
+    expect(read('src/app/api/ossia/route.js')).toContain(`from '@/ossia.server'`)
+    expect(read('src/db/ossia.js')).toContain('drizzle-orm/pg-core')
+    expect(read('src/db/schema.js')).toContain(`export * from './ossia'`)
+  })
+
+  it('finds the right client in a file without semicolons', () => {
+    write('package.json', JSON.stringify({ dependencies: { next: '16', '@prisma/client': '7' } }))
+    write('src/prisma.ts', `export const isDev = true\nexport const prisma = new PrismaClient()\n`)
+    ossia('init', '--yes')
+    expect(read('src/ossia.server.ts')).toContain('fromPrisma(prisma,')
+  })
+
+  it('explains what it cannot do safely', () => {
+    write('drizzle.config.ts', `export default { dialect: 'postgresql', schema: './src/**/*.table.ts' }`)
+    write('src/middleware.ts', 'export function middleware() {}\n')
+    rmSync(join(root, 'next.config.ts'))
+    write('next.config.mts', 'export default {}\n')
+    const { out } = ossia('init', '--yes')
+    expect(out).toContain(`schema: ['./src/**/*.table.ts', './src/db/ossia.ts']`)
+    expect(out).toContain('middleware-to-proxy')
+    expect(read('next.config.mts')).toContain('withOssia({})')
+    expect(() => read('src/proxy.ts')).toThrow()
+    expect(ossia('doctor').out).toContain('Rename src/middleware.ts')
+  })
+
   it('leaves an existing proxy alone, and explains what to do', () => {
     write('src/proxy.ts', 'export default function proxy() {}\n')
     const { out } = ossia('init', '--yes')

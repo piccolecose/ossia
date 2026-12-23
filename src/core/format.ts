@@ -10,14 +10,17 @@ export const percent = (value: number | null) => (value === null ? 'n/a' : `${(v
 const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}`
 const day = (iso: string) => iso.slice(0, 10)
 
-/** Line columns up, with numbers on the right. */
-function table(rows: string[][]): string {
+/** Line columns up. The first is always on the left. */
+export function table(rows: string[][], align: 'left' | 'right' = 'right'): string {
   const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? '').length))) ?? []
   return rows
     .map((row) =>
       row
-        .map((cell, i) => (i === 0 ? cell.padEnd(widths[i] ?? 0) : cell.padStart(widths[i] ?? 0)))
-        .join('   '),
+        .map((cell, i) =>
+          i === 0 || align === 'left' ? cell.padEnd(widths[i] ?? 0) : cell.padStart(widths[i] ?? 0),
+        )
+        .join('   ')
+        .trimEnd(),
     )
     .join('\n')
 }

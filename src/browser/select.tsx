@@ -11,11 +11,11 @@ export const split: Split = (test, a, b) => {
   const variants = { A: a, B: b } as Record<'A' | 'B', ComponentType<Props>>
 
   function Chosen({ choices, props }: { choices: Choices; props: Props }) {
-    const { variant, at } = use(choices)[test.id] ?? { variant: 'A', at: null }
+    const { variant, enrol } = use(choices)[test.id] ?? { variant: 'A', enrol: false }
     const Variant = variants[variant]
     return (
       <>
-        {at && <Enrol id={test.id} version={test.version} at={at} />}
+        {enrol && <Enrol id={test.id} version={test.version} />}
         <Variant {...props} />
       </>
     )

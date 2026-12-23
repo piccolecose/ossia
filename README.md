@@ -68,7 +68,7 @@ Add `--json` to any of them for output that programs can read.
 - **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
 - **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
 - **It works with modest traffic.** Tests run for a fixed time and always end with a plain answer: the difference, the odds and the risk.
-- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows when a test finishes. [Read about privacy](docs/privacy.md).
+- **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. [Read about privacy](docs/privacy.md).
 
 Try something else if you need more than two variants, visual editing or targeting by audience.
 

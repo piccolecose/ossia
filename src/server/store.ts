@@ -1,4 +1,4 @@
-import type { Test, Variant } from '../core/config.ts'
+import { ENGAGED, type Test, type Variant } from '../core/config.ts'
 import { closesAt, DAY, type DayCount, finalAt, type Run } from '../core/report.ts'
 import type { Database, Row, Value } from './database.ts'
 
@@ -16,6 +16,8 @@ export interface GoalEvent {
 }
 
 export type Store = ReturnType<typeof createStore>
+
+const BATCH = 500
 
 /** Every query ossia makes, written once for all three dialects. */
 export function createStore(db: Database) {
@@ -38,6 +40,19 @@ export function createStore(db: Database) {
       params,
     )
     return rows.map(toRun)
+  }
+
+  /** Delete a few rows at a time, so that nothing else waits long for the database. */
+  const deleteAll = async (table: string, column: string, where: string, params: Value[]) => {
+    for (;;) {
+      const rows = await db.query(`select ${column} from ${table} where ${where} limit ${BATCH}`, params)
+      if (rows.length === 0) return
+      const marks = rows.map(() => '?').join(', ')
+      await db.query(`delete from ${table} where ${where} and ${column} in (${marks})`, [
+        ...params,
+        ...rows.map((row) => String(row[column])),
+      ])
+    }
   }
 
   return {
@@ -77,7 +92,13 @@ export function createStore(db: Database) {
       })
     },
 
-    async record({ id, visitor, account, goal, at }: GoalEvent) {
+    /** Save a goal, unless the person is in no test. Returns whether it was saved. */
+    async record({ id, visitor, account, goal, at }: GoalEvent): Promise<boolean> {
+      const [enrolled] = await db.query(
+        'select test_id from ossia_enrolments where unit_key in (?, ?) limit 1',
+        [visitor ?? null, account ?? null],
+      )
+      if (!enrolled) return false
       await insert('ossia_events', {
         id,
         visitor_key: visitor ?? null,
@@ -85,6 +106,7 @@ export function createStore(db: Database) {
         goal,
         occurred_at: at,
       })
+      return true
     },
 
     async forget(keys: string[]) {
@@ -111,28 +133,16 @@ export function createStore(db: Database) {
           )
           finished.push(run.id)
         }
-        await db.query('delete from ossia_enrolments where test_id = ? and version = ?', [
-          run.id,
-          run.version,
-        ])
+        await deleteAll('ossia_enrolments', 'unit_key', 'test_id = ? and version = ?', [run.id, run.version])
       }
-
       const open = runs.filter((run) => now < finalAt(run)).map((run) => run.startedAt)
-      await db.query('delete from ossia_events where occurred_at < ?', [Math.min(now, ...open)])
-      // Goals reached by people who are in no test are only kept in case their enrolment is on its way.
-      await db.query(
-        `delete from ossia_events where occurred_at < ? and not exists (
-          select 1 from ossia_enrolments e where e.unit_key = ossia_events.visitor_key
-        ) and not exists (
-          select 1 from ossia_enrolments e where e.unit_key = ossia_events.account_key
-        )`,
-        [now - DAY],
-      )
+      await deleteAll('ossia_events', 'id', 'occurred_at < ?', [Math.min(now, ...open)])
       return { finished }
     },
   }
 }
 
+/** Leaving a page counts for the tests on that page only, so those events are saved as `engaged:<test>`. */
 async function countRows(db: Database, run: Run): Promise<DayCount[]> {
   const inTest = 'e.test_id = ? and e.version = ? and e.enrolled_at < ?'
   const params = [run.id, run.version, closesAt(run)]
@@ -145,9 +155,10 @@ async function countRows(db: Database, run: Run): Promise<DayCount[]> {
     `select e.day, e.variant, v.goal, count(distinct e.unit_key) as people
      from ossia_enrolments e join ossia_events v
        on v.${run.unit}_key = e.unit_key
+       and (v.goal not like '${ENGAGED}:%' or v.goal = ?)
        and v.occurred_at >= e.enrolled_at and v.occurred_at < e.enrolled_at + ${run.window * DAY}
      where ${inTest} group by e.day, e.variant, v.goal`,
-    params,
+    [`${ENGAGED}:${run.id}`, ...params],
   )
 
   const days = new Map<string, DayCount>()
@@ -157,7 +168,7 @@ async function countRows(db: Database, run: Run): Promise<DayCount[]> {
   }
   for (const row of reached) {
     const day = days.get(`${row.day}${row.variant}`)
-    if (day) day.goals[String(row.goal)] = Number(row.people)
+    if (day) day.goals[String(row.goal).replace(/:.*/, '')] = Number(row.people)
   }
   return [...days.values()]
 }

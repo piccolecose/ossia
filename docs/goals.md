@@ -12,7 +12,7 @@ Choose the earliest goal the change could affect. More people reach it, so you g
 
 ## `engaged`
 
-The browser records this when someone goes from a page with a tested component to another page on your site. It is the default goal, and the opposite of a bounce.
+The browser records this when someone goes from the page with the tested component to another page on your site. It is the default goal, and the opposite of a bounce.
 
 ## From the server
 
@@ -69,4 +69,4 @@ await track('project.created', { account: project.accountId })
 
 ## What counts
 
-A goal counts if it happens within the test's `window` of someone first seeing the component, which is 7 days by default. Doing it several times counts once.
+ossia only saves goals for people who are already in a test. A goal counts if it happens within the test's `window` of someone first seeing the component, which is 7 days by default. Doing it several times counts once.

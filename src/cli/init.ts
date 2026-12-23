@@ -4,7 +4,7 @@ import { Problem } from '../generate/problem.ts'
 import { read, writeAtomic } from '../generate/project.ts'
 import type { Dialect } from '../server/database.ts'
 import { findProxyProblem, MATCHER } from './proxy.ts'
-import { drizzleSchema, prismaSchema, sqlSchema } from './schema.ts'
+import { drizzleSchema, prismaSchema, sqlFile } from './schema.ts'
 import {
   drizzleSchemaPath,
   importPath,
@@ -38,7 +38,7 @@ export function planInit(root: string, choice: { orm?: Orm; dialect?: Dialect } 
   const create = (path: string, content: string) => {
     if (!existsSync(join(root, path))) plan.files.push({ path, action: 'create', content })
   }
-  const server = setup.server ?? `${setup.base}ossia.server.ts`
+  const server = setup.server ?? `${setup.base}ossia.server.${setup.ext}`
 
   create(
     'ossia.json',
@@ -46,7 +46,7 @@ export function planInit(root: string, choice: { orm?: Orm; dialect?: Dialect } 
   )
   if (!setup.server) planServer(plan, setup, server, create)
   create(
-    `${setup.base}app/api/ossia/route.ts`,
+    `${setup.base}app/api/ossia/route.${setup.ext}`,
     `import { ossia } from '${importPath(setup, `${setup.base}app/api/ossia/route.ts`, server)}'\n\nexport const POST = ossia.handler\n`,
   )
   planProxy(root, plan, setup, create)
@@ -96,7 +96,7 @@ function planServer(plan: Plan, setup: Setup, server: string, create: Create) {
     }[setup.dialect],
   }
   const adapter = adapters[setup.orm]
-  const client = setup.client ?? { file: `${setup.base}db.ts`, name: adapter.client }
+  const client = setup.client ?? { file: `${setup.base}db.${setup.ext}`, name: adapter.client }
   if (!setup.client) {
     plan.manual.push({
       title: `Point ${server} at your database client`,
@@ -121,8 +121,15 @@ export const { track } = ossia
 }
 
 function planProxy(root: string, plan: Plan, setup: Setup, create: Create) {
-  const path = `${setup.base}proxy.ts`
+  const path = `${setup.base}proxy.${setup.ext}`
   const config = `import ossia from '${importPath(setup, path, 'ossia.json')}'`
+  if (setup.middleware) {
+    plan.manual.push({
+      title: `Rename ${setup.middleware}, because ossia needs proxy.ts. Then run init again`,
+      code: 'npx @next/codemod@latest middleware-to-proxy .',
+    })
+    return
+  }
   if (!setup.proxy) {
     create(
       path,
@@ -154,7 +161,10 @@ export const config = { matcher: ${MATCHER} }`,
 
 function planNextConfig(root: string, plan: Plan, setup: Setup, create: Create) {
   if (!setup.nextConfig) {
-    create('next.config.ts', `import { withOssia } from 'ossia/next'\n\nexport default withOssia()\n`)
+    create(
+      setup.ext === 'ts' ? 'next.config.ts' : 'next.config.mjs',
+      `import { withOssia } from 'ossia/next'\n\nexport default withOssia()\n`,
+    )
     return
   }
   const source = read(root, setup.nextConfig) ?? ''
@@ -169,37 +179,40 @@ function planNextConfig(root: string, plan: Plan, setup: Setup, create: Create) 
   }
 }
 
-function planSchema(root: string, plan: Plan, { orm, dialect, base }: Setup) {
-  if (orm === 'drizzle') planDrizzle(root, plan, dialect, base)
+function planSchema(root: string, plan: Plan, setup: Setup) {
+  const { orm, dialect } = setup
+  if (orm === 'drizzle') planDrizzle(root, plan, setup)
   else if (orm === 'prisma') planPrisma(root, plan, dialect)
   else if (!existsSync(join(root, 'ossia.sql'))) {
     plan.files.push({
       path: 'ossia.sql',
       action: 'create',
-      content: `${sqlSchema(dialect).join(';\n\n')};\n`,
+      content: sqlFile(dialect),
     })
     plan.next.push('Run ossia.sql against your database, or copy it into a migration')
   }
 }
 
-function planDrizzle(root: string, plan: Plan, dialect: Dialect, base: string) {
+function planDrizzle(root: string, plan: Plan, { dialect, base, ext }: Setup) {
   const schema = drizzleSchemaPath(root)
-  const isFile = schema?.endsWith('.ts') ?? false
-  const folder = schema ? (isFile ? dirname(schema) : schema) : `${base}db`
-  const path = `${folder}/ossia.ts`.replace(/^\.\//, '')
+  const isFile = schema !== undefined && /\.[cm]?[jt]s$/.test(schema) && !schema.includes('*')
+  const isFolder = schema !== undefined && !isFile && !schema.includes('*')
+  const folder = isFolder ? schema : isFile ? dirname(schema) : `${base}db`
+  const path = join(folder, `ossia.${ext}`).replaceAll('\\', '/')
   if (!existsSync(join(root, path))) {
     plan.files.push({ path, action: 'create', content: drizzleSchema(dialect) })
   }
-  const current = schema && isFile ? read(root, schema) : undefined
-  if (schema && current !== undefined && !current.includes(`'./ossia'`)) {
-    plan.files.push({
-      path: schema,
-      action: 'edit',
-      content: `${current.trimEnd()}\n\nexport * from './ossia'\n`,
+  const current = isFile ? read(root, schema) : undefined
+  if (isFile && current !== undefined && !/['"]\.\/ossia(\.\w+)?['"]/.test(current)) {
+    const content = `${current.trimEnd()}\n\nexport * from './ossia'\n`
+    plan.files.push({ path: schema, action: 'edit', content })
+  }
+  if (!isFile && !isFolder) {
+    plan.manual.push({
+      title: `Make sure the schema in drizzle.config includes ${path}`,
+      code: `schema: [${schema ? `'./${schema}', ` : ''}'./${path}']`,
     })
   }
-  if (!schema)
-    plan.manual.push({ title: 'Include the tables in drizzle.config.ts', code: `schema: './${path}'` })
   plan.next.push('npx drizzle-kit generate && npx drizzle-kit migrate')
 }
 

@@ -8,12 +8,12 @@ Why ossia works the way it does, for contributors and the curious.
 
 **The browser reports what was seen.** Counting on the server would include prefetched pages that nobody opened. The report is sent when the component mounts in a live page.
 
-**The person is counted even if the goal arrives first.** Events are matched to people when a report is read, so order doesn't matter.
+**Goals are only kept for people in a test.** Anything else would be personal data with no use. Leaving a page is saved with the name of the test on that page, so that one test's result can't leak into another's.
 
 **Tests have a fixed length.** Checking repeatedly and stopping at a good moment produces false winners. A fixed end keeps the statistics simple and honest. The suggestion waits for it.
 
-**Results are plain proportions.** The interval is Newcombe's, which behaves well with small numbers. Odds and expected loss come from Beta distributions with a uniform prior, integrated numerically, so they are the same every time.
+**Results are plain proportions.** The interval is Newcombe's, which behaves well with small numbers. Odds and expected loss come from Beta distributions with a uniform prior, calculated exactly, so they are the same every time.
 
-**Individual rows are temporary.** `prune` writes daily totals to `ossia_tests.results` and deletes the rows in one direction only: totals are saved first, so a crash can't lose them.
+**Individual rows are temporary.** `prune` writes daily totals to `ossia_tests.results` and then deletes the rows, a few at a time so that nothing else waits. Totals are saved first, so a crash can't lose them.
 
 **There are no dependencies.** The only third-party code is a parser, bundled into the command line tool and the Next.js plugin. None of it reaches your server bundle or the browser.

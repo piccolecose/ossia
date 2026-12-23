@@ -1,20 +1,19 @@
 import { createInterface } from 'node:readline/promises'
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util'
 import pkg from '../../package.json' with { type: 'json' }
-import { bold, count, dim, formatReport, list, percent } from '../core/format.ts'
+import { bold, count, dim, formatReport, list, percent, table } from '../core/format.ts'
 import { closesAt } from '../core/report.ts'
 import { detectable } from '../core/stats.ts'
 import { promote, split } from '../generate/edit.ts'
 import { Problem } from '../generate/problem.ts'
 import { findRoot, generate, readProject, variantPaths } from '../generate/project.ts'
 import { watchProject } from '../generate/watch.ts'
-import type { Dialect } from '../server/database.ts'
 import { readReports } from '../server/reports.ts'
 import { createStore, type Store } from '../server/store.ts'
 import { connect } from './database.ts'
 import { runDoctor } from './doctor.ts'
 import { applyPlan, planInit } from './init.ts'
-import { drizzleSchema, prismaSchema, sqlSchema } from './schema.ts'
+import { drizzleSchema, prismaSchema, sqlFile } from './schema.ts'
 import { readSetup } from './setup.ts'
 
 interface Result {
@@ -148,7 +147,7 @@ const commands: Record<string, Command> = {
       const rows = tests.map(({ id, version, goal, unit, file }) => [id, `v${version}`, goal, unit, file])
       return {
         data: tests.map((test) => ({ ...test, variants: variantPaths(test.file, suffixes) })),
-        text: columns([['Test', '', 'Goal', 'Unit', 'File'], ...rows]),
+        text: table([['Test', '', 'Goal', 'Unit', 'File'], ...rows], 'left'),
       }
     },
   },
@@ -194,13 +193,21 @@ const commands: Record<string, Command> = {
   promote: {
     usage: 'promote <test> <A|B>',
     summary: 'Keep one variant and end the test',
-    options: { 'dry-run': flag('Show the changes only'), 'no-check': flag('Skip type checking') },
+    options: {
+      'dry-run': flag('Show the changes only'),
+      'no-check': flag('Skip type checking'),
+      force: flag('Delete variants that are not committed'),
+    },
     run({ args, flags }) {
       const [id, variant] = [required(args[0], 'a test'), args[1]?.toUpperCase()]
       if (variant !== 'A' && variant !== 'B')
         throw new Problem('Choose a variant', `Run \`npx ossia promote ${id} B\`.`)
       const dryRun = flags['dry-run'] === true
-      const result = promote(findRoot(process.cwd()), id, variant, { dryRun, check: !flags['no-check'] })
+      const result = promote(findRoot(process.cwd()), id, variant, {
+        dryRun,
+        check: !flags['no-check'],
+        force: flags.force === true,
+      })
       const [will, remove] = dryRun ? ['would now be', 'Would remove'] : ['is now', 'Removed']
       return {
         data: result,
@@ -243,7 +250,7 @@ const commands: Record<string, Command> = {
       const setup = readSetup(process.cwd())
       const orm = oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']) ?? setup.orm
       const dialect = oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']) ?? setup.dialect
-      const text = { drizzle: drizzleSchema, prisma: prismaSchema, none: joinSql }[orm](dialect)
+      const text = { drizzle: drizzleSchema, prisma: prismaSchema, none: sqlFile }[orm](dialect)
       return { data: { orm, dialect, schema: text }, text }
     },
   },
@@ -273,21 +280,8 @@ const commands: Record<string, Command> = {
   },
 }
 
-const joinSql = (dialect: Dialect) => `${sqlSchema(dialect).join(';\n\n')};`
 const text = (flag: string | boolean | undefined) => (typeof flag === 'string' ? flag : undefined)
 const indent = (block: string) => block.replaceAll(/^(?=.)/gm, '  ')
-
-function columns(rows: string[][]): string {
-  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? '').length))) ?? []
-  return rows
-    .map((row) =>
-      row
-        .map((cell, i) => cell.padEnd(widths[i] ?? 0))
-        .join('  ')
-        .trimEnd(),
-    )
-    .join('\n')
-}
 
 function required(argument: string | undefined, what: string): string {
   if (argument) return argument
