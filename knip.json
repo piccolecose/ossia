@@ -11,7 +11,7 @@
     "src/adapters/*.ts",
     "scripts/*.ts",
     "e2e/*.spec.ts",
-    "site/site.js"
+    "site/{site,worker}.js"
   ],
   "project": ["{src,scripts,test}/**/*.{ts,tsx}", "e2e/*.ts"],
   "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"],

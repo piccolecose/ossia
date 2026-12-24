@@ -22,6 +22,8 @@ run('tar', '-xzf', join('..', tarball), '-C', 'node_modules/@piccolecose/ossia',
 // Set up
 ossia('init', '--yes', '--dialect', 'sqlite')
 const db = new DatabaseSync(join(cwd, 'data.db'))
+// The tests read this file while the app writes to it.
+db.exec('pragma journal_mode = wal')
 db.exec(readFileSync(join(cwd, 'ossia.sql'), 'utf8'))
 db.close()
 const server = join(cwd, 'src/ossia.server.ts')

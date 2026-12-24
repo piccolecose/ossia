@@ -25,7 +25,7 @@ function startDemo() {
   send.addEventListener('click', () => {
     const { id, variant } = visitors[next++ % visitors.length]
     counts[variant] += 1
-    status.textContent = `Visitor ${id} gets Hero_${variant}.tsx, on this visit and every later one.`
+    status.textContent = `Visitor ${id} gets ${variant}, and will next time too.`
     for (const figure of demo.querySelectorAll('[data-variant]')) {
       const each = figure.dataset.variant
       figure.toggleAttribute('data-chosen', each === variant)
