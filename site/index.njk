@@ -1,0 +1,146 @@
+---
+layout: base.njk
+title: "ossia: A/B test React components in Next.js"
+description: "Copy Hero.tsx to Hero_B.tsx and change it. Half your visitors see the new one, and the results go into your own PostgreSQL, MySQL or SQLite database."
+---
+<main id="main">
+  <section class="wrap hero">
+    <a class="news" href="/docs/first-test/#without-the-command"><b>New</b> Start a test with one new file <span aria-hidden="true">→</span></a>
+    <h1>Copy the file. <span class="whole">Name it <span class="b">_B</span>.</span> <span class="quiet">That’s the test.</span></h1>
+    <p class="lead">ossia shows half your visitors the new React component, keeps the results in your own database, and tells you which one did better. It’s for Next.js, and there’s nothing to sign up for.</p>
+    <div class="actions">
+      <a class="pill" href="/docs/getting-started/">Get started</a>
+      <a class="pill pill--line" href="/docs/">Read the docs</a>
+      <div class="install"><code>npm install @piccolecose/ossia</code><button type="button" data-copy hidden>Copy</button></div>
+    </div>
+  </section>
+
+  <section class="plate" aria-label="Try it">
+    <div class="window demo" data-demo>
+      <div class="demo__side">
+        <p class="demo__folder">components/</p>
+        <ul>
+          <li><code>Hero.tsx</code><span>picks one, written by ossia</span></li>
+          <li><code>Hero_<b class="a">A</b>.tsx</code><span>your original</span></li>
+          <li class="is-new"><code>Hero_<b class="b">B</b>.tsx</code><span>your copy</span></li>
+        </ul>
+        <div class="demo__visitors">
+          <button class="pill pill--line pill--small" type="button" data-send hidden>Send a visitor</button>
+          <p data-visitor>ossia’s own code decides which file each visitor gets.</p>
+        </div>
+      </div>
+      <figure class="variant" data-variant="A">
+        <figcaption><code>Hero_<b class="a">A</b>.tsx</code><span data-count></span></figcaption>
+        <pre tabindex="0" aria-label="Code for variant A"><code><i>export default function</i> Hero() {
+  <i>return</i> (
+    &lt;section&gt;
+      &lt;h2&gt;Launch this week&lt;/h2&gt;
+      &lt;Button&gt;Get started&lt;/Button&gt;
+    &lt;/section&gt;
+  )
+}</code></pre>
+        <div class="variant__page"><p>Launch this week</p><span>Get started</span></div>
+      </figure>
+      <figure class="variant" data-variant="B">
+        <figcaption><code>Hero_<b class="b">B</b>.tsx</code><span data-count></span></figcaption>
+        <pre tabindex="0" aria-label="Code for variant B"><code><i>export default function</i> Hero() {
+  <i>return</i> (
+    &lt;section&gt;
+      &lt;h2&gt;<mark data-text="title">Launch today</mark>&lt;/h2&gt;
+      &lt;Button&gt;<mark data-text="button">Start free</mark>&lt;/Button&gt;
+    &lt;/section&gt;
+  )
+}</code></pre>
+        <div class="variant__page"><p data-text="title">Launch today</p><span data-text="button">Start free</span></div>
+      </figure>
+      <form class="demo__edit" data-edit hidden>
+        <label>Heading in B <input name="title" maxlength="32" value="Launch today" autocomplete="off"></label>
+        <label>Button in B <input name="button" maxlength="20" value="Start free" autocomplete="off"></label>
+      </form>
+    </div>
+  </section>
+
+  <ul class="wrap facts">
+    <li>Open source, MIT licensed</li><li>0 dependencies</li><li>About 1 KB for each page</li><li>PostgreSQL, MySQL or SQLite</li>
+  </ul>
+{% if hasVideo %}
+  <section class="wrap section">
+    <h2>A test from start to finish</h2>
+    <video controls playsinline preload="none" poster="/media/ossia-launch.jpg" width="1920" height="1080" aria-label="Video of an ossia test, from copying the file to reading the report. It has no sound."><source src="/media/ossia-launch.mp4" type="video/mp4"></video>
+  </section>
+{% endif %}
+  <section class="wrap section">
+    <h2>Four lines, first to last</h2>
+    <ol class="cards">
+      <li class="card--orange"><code>cp Hero.tsx Hero_B.tsx</code><h3>Copy</h3><p>While <code>next dev</code> runs, ossia notices the new file and keeps your original as A. Everything that imports <code>Hero</code> stays as it is.</p><a href="/docs/first-test/">Start your first test</a></li>
+      <li class="card--blue"><code>await track('signup')</code><h3>Count</h3><p>Call it where the thing you want happens: a sign-up, a checkout, a finished setup. It never throws.</p><a href="/docs/goals/">Choose a goal</a></li>
+      <li class="card--green"><code>npx ossia report hero</code><h3>Read</h3><p>See the difference, the odds that it’s real, and what you’d lose if you chose wrong.</p><a href="/docs/results/">Read a report</a></li>
+      <li class="card--yellow"><code>npx ossia promote hero B</code><h3>Keep</h3><p>The winner becomes <code>Hero.tsx</code> again, and the variants go. Nothing is left behind.</p><a href="/docs/cli/#promote-test-a-b">Finish a test</a></li>
+    </ol>
+  </section>
+
+  <section class="wrap section split">
+    <div>
+      <h2>An answer, <span class="quiet">with the odds and the risk</span></h2>
+      <p>A test runs for a fixed time, 28 days unless you change it, so an early lead can’t fool you.</p>
+      <ul class="points">
+        <li><b>Odds</b> say how likely it is that B is better.</li>
+        <li><b>Expected loss</b> is the price of being wrong.</li>
+        <li><b>Suggested</b> appears once the test has finished and the odds reach 95%.</li>
+      </ul>
+      <p><a href="/docs/results/">What each number means</a></p>
+    </div>
+    <div class="window terminal">
+      <p class="window__title"><span>Terminal</span><span>Sample data</span></p>
+      <pre tabindex="0" aria-label="Sample report"><code><span class="dim">$</span> npx ossia report hero
+
+{{ report | safe }}</code></pre>
+    </div>
+  </section>
+
+  <section class="wrap section split split--flip">
+    <div>
+      <h2>The same numbers, <span class="quiet">on your own site</span></h2>
+      <p>This is the results page itself, not a picture of it. <code>init</code> adds it at <code>/ossia</code>, and it takes on your site’s colours.</p>
+      <ul class="points">
+        <li>In production it’s closed until you say who may see it.</li>
+        <li>You can leave it out, and read results from a terminal with a token.</li>
+      </ul>
+      <p><a href="/docs/production/#reading-the-results">Ways to read results</a></p>
+    </div>
+    <div class="window">
+      <p class="window__title"><span>yoursite.com/ossia</span><span>Sample data</span></p>
+      <div class="results">{{ dashboard | safe }}</div>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <h2>What it adds to your app</h2>
+    <dl class="numbers">
+      <div><dt>0</dt><dd><b>dependencies.</b> It uses the database client you already have: Drizzle, Prisma, pg, mysql2 or SQLite.</dd></div>
+      <div><dt>3</dt><dd><b>tables in your database.</b> Hashed IDs, never IP addresses or emails. Rows for individual people go once a test ends.</dd></div>
+      <div><dt>1</dt><dd><b>first-party cookie.</b> It needs no consent banner in the UK, France or California. <a href="/docs/privacy/#do-i-need-a-consent-banner">The reasoning, with sources</a></dd></div>
+      <div><dt>50%</dt><dd><b>see B, from the first byte.</b> The server picks before the page is sent, so nobody sees one change into the other.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap section split">
+    <h2>When to use <span class="quiet">something else</span></h2>
+    <ul class="points">
+      <li>You want more than two variants, a visual editor, or to target an audience.</li>
+      <li>You aren’t on Next.js 16 with the App Router.</li>
+      <li>The page has to stay cached by a CDN. A page with a test renders on every request. <a href="/docs/production/#behind-a-cdn">How to plan around it</a></li>
+      <li>The page gets very few visitors. <code>npx ossia plan</code> tells you what your traffic could detect before you start.</li>
+    </ul>
+  </section>
+
+  <section class="wrap section closing">
+    <h2>Start with one component</h2>
+    <p class="lead">Setup asks who may see results and what to test first, then shows every change before it makes one.</p>
+    <div class="actions">
+      <a class="pill" href="/docs/getting-started/">Get started</a>
+      <div class="install"><code>npx ossia init</code><button type="button" data-copy hidden>Copy</button></div>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="visitors">{{ visitors | dump | safe }}</script>

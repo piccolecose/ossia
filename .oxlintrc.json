@@ -56,7 +56,7 @@
       }
     ]
   },
-  "ignorePatterns": ["e2e/.apps", "e2e/app"],
+  "ignorePatterns": ["site/", "e2e/.apps", "e2e/app"],
   "overrides": [
     {
       "files": ["test/**", "e2e/**"],

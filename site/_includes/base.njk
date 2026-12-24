@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08090a">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ site.url }}{{ page.url }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ site.url }}/og.png">
+<meta property="og:url" content="{{ site.url }}{{ page.url }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar__inner">
+    <a class="logo" href="/"><img src="/logo.svg" alt="" width="30" height="30">ossia</a>
+    <nav aria-label="Main">
+      <a href="/docs/"{% if page.url and page.url.startsWith('/docs/') %} aria-current="true"{% endif %}>Docs</a>
+      <a class="wide" href="/docs/cli/">Commands</a>
+      <a class="wide" href="https://www.npmjs.com/package/@piccolecose/ossia">v{{ site.version }}</a>
+      <a href="https://github.com/piccolecose/ossia">GitHub</a>
+    </nav>
+    <a class="pill pill--small" href="/docs/getting-started/">Get started</a>
+  </div>
+</header>
+{{ content | safe }}
+<footer class="foot">
+  <div class="wrap foot__inner">
+    <p>ossia is open source, under the MIT licence. In sheet music, an <i>ossia</i> is an alternative passage printed alongside the original.</p>
+    <p>Made by <a href="https://joshghent.com">Josh Ghent</a></p>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

@@ -22,9 +22,14 @@ const tested = async (page: Page) => {
   return people.map((label) => new RegExp(`${label} ([AB])`).exec(text)?.[1])
 }
 
-test.beforeEach(() => {
-  query('delete from ossia_enrolments')
-  query('delete from ossia_events')
+// The last test's page can still be sending, so clear until nothing more arrives.
+test.beforeEach(async () => {
+  await expect(async () => {
+    query('delete from ossia_enrolments')
+    query('delete from ossia_events')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect([...enrolments(), ...goals()]).toEqual([])
+  }).toPass()
 })
 
 test('someone sees one variant of each component, and keeps it', async ({ page }) => {

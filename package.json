@@ -14,6 +14,7 @@
     "self-hosted",
     "split-testing"
   ],
+  "homepage": "https://ossia.joshghent.com",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -63,10 +64,12 @@
     "size": "node scripts/size.ts",
     "prepack": "pnpm build",
     "prepare": "prisma generate --schema test/prisma/schema.prisma",
-    "docs": "vitepress dev docs",
-    "docs:build": "vitepress build docs"
+    "site": "eleventy --config=site/eleventy.config.js --serve",
+    "site:build": "eleventy --config=site/eleventy.config.js",
+    "site:deploy": "pnpm site:build && npx -y wrangler@4 deploy --config site/wrangler.jsonc"
   },
   "devDependencies": {
+    "@11ty/eleventy": "^3.2.0",
     "@babel/parser": "^8.1.9",
     "@babel/types": "^8.1.8",
     "@playwright/test": "1.63.0",
@@ -92,7 +95,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
-    "vitepress": "1.6.4",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {

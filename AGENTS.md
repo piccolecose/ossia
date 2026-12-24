@@ -11,6 +11,8 @@ pnpm check                    # format, lint, types, unused code
 pnpm test                     # unit and database tests
 pnpm test:e2e                 # real Next.js apps in a browser
 MODES=dev pnpm test:e2e       # one of turbopack, webpack, cache, dev
+pnpm site                     # ossia.joshghent.com on your computer
+pnpm site:deploy              # publish it to Cloudflare
 ```
 
 ## Layout
@@ -24,6 +26,7 @@ MODES=dev pnpm test:e2e       # one of turbopack, webpack, cache, dev
 | `src/adapters` | One small file for each database library | Your server |
 | `src/dashboard` | Results page | Your server |
 | `src/cli` | Commands | Command line |
+| `site` | The website. Its docs pages come from `docs/`, and its sample report from `src/cli` | 11ty |
 
 `docs/design.md` explains the main decisions.
 
