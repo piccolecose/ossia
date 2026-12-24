@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/piccolecose/ossia/compare/v0.2.1...v0.3.0) (2026-12-24)
+
+
+### Features
+
+* start a test from a single _B file ([#12](https://github.com/piccolecose/ossia/issues/12)) ([a70a108](https://github.com/piccolecose/ossia/commit/a70a1089bce832bcfa9ae5406d1e0854f96277ef))
+
 ## [0.2.1](https://github.com/piccolecose/ossia/compare/v0.2.0...v0.2.1) (2026-12-24)
 
 
