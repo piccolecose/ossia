@@ -278,6 +278,62 @@ export const config = { matcher: ${MATCHER} }
     expect(out).toContain('every page with a test')
   })
 
+  it('lets the chosen people see results, once they have confirmed their email', () => {
+    write(
+      'package.json',
+      JSON.stringify({ dependencies: { next: '16', 'drizzle-orm': '1', 'better-auth': '1' } }),
+    )
+    write('src/lib/auth.ts', 'export const auth = betterAuth({})\n')
+    write('src/db/index.ts', 'export const db = drizzle(pool)\n')
+    const { out } = ossia('init', '--yes', '--operators', 'Ana@example.com, bo@example.com')
+    expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
+      "import { fromDrizzle } from 'ossia/drizzle'
+      import { createOssia } from 'ossia/server'
+      import { db } from '@/db'
+      import { headers } from 'next/headers'
+      import { auth } from '@/lib/auth'
+      import config from '../ossia.json'
+
+      const operators = (process.env.OSSIA_OPERATOR_EMAILS ?? '')
+        .toLowerCase()
+        .split(',')
+        .map((email) => email.trim())
+        .filter(Boolean)
+
+      async function authorize() {
+        const user = (await auth.api.getSession({ headers: await headers() }))?.user
+        return Boolean(user?.emailVerified && operators.includes(user.email.toLowerCase()))
+      }
+
+      export const ossia = createOssia({
+        config,
+        database: fromDrizzle(db),
+        // People in OSSIA_OPERATOR_EMAILS may see results at /ossia, once they have confirmed that address.
+        authorize,
+      })
+
+      export const { track } = ossia
+      "
+    `)
+    expect(read('.env.local')).toBe('OSSIA_OPERATOR_EMAILS=Ana@example.com,bo@example.com\n')
+    expect(out).toContain('Set OSSIA_OPERATOR_EMAILS=Ana@example.com,bo@example.com where your app runs')
+  })
+
+  it('explains how to choose who sees results when it cannot tell how people sign in', () => {
+    const { out } = ossia('init', '--yes', '--operators', 'ana@example.com')
+    expect(out).toContain('Do this yourself: Choose who may see results at /ossia')
+    expect(() => read('.env.local')).toThrow()
+  })
+
+  it('starts the first test', () => {
+    write('src/components/Hero.tsx', 'export function Hero() { return <h1>Hi</h1> }\n')
+    const { out } = ossia('init', '--yes', '--test', 'src/components/Hero.tsx', '--goal', 'signup')
+    expect(out).toContain('Testing hero. Now edit src/components/Hero_B.tsx.')
+    expect(out).toContain(`track('signup')`)
+    expect(out).not.toContain('npx ossia split')
+    expect(JSON.parse(read('ossia.json')).tests.hero).toMatchObject({ goal: 'signup' })
+  })
+
   it('does not change anything without being told to', () => {
     expect(ossia('init')).toMatchObject({ status: 1, err: expect.stringContaining('--yes') })
     expect(() => read('ossia.json')).toThrow()

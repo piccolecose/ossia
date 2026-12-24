@@ -10,7 +10,7 @@ Full documentation is in `node_modules/ossia/docs`. Add `--json` to any command 
 ## Set up, if there is no `ossia.json`
 
 1. `npm install ossia`, then `npx ossia init --dry-run`. Show the user the changes.
-2. `npx ossia init --yes`, make any changes it prints under "Do this yourself", and create the migration it names. Ask before running a migration against a shared database.
+2. `npx ossia init --yes`, adding `--operators <emails>` if the user names who may see results and `--test <file> --goal <goal>` for a first test. Make any changes it prints under "Do this yourself", and create the migration it names. Ask before running a migration against a shared database.
 3. `npx ossia doctor`
 4. Offer the user a separate database user for extra security: `docs/databases.md`. It prints a password, which must never be committed.
 5. Tell the user to add the privacy wording and the opt-out button from `docs/privacy.md`, and to set `OSSIA_TOKEN` in production to read results.

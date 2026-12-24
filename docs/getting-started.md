@@ -9,7 +9,12 @@ npm install ossia
 npx ossia init
 ```
 
-`init` lists its changes and asks before making them:
+`init` asks three questions first. Press Enter to skip any of them:
+
+- Who may see results. It asks this when your app uses better-auth or Clerk, and lets in people with those emails once they have confirmed them. The emails go in `OSSIA_OPERATOR_EMAILS` in `.env.local`. Set the same value where your app runs.
+- Which component to test first, and what it should get more of. `init` then does what [`split`](cli.md#split-file) does.
+
+Then it lists its changes and asks before making them:
 
 | File | Purpose |
 | --- | --- |

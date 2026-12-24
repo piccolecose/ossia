@@ -25,7 +25,7 @@ export interface Plan {
 /** Work out what to add to a project, without changing anything. */
 export function planInit(
   root: string,
-  choice: { orm?: Orm; dialect?: Dialect; ownUser?: boolean } = {},
+  choice: { orm?: Orm; dialect?: Dialect; ownUser?: boolean; operators?: string[] } = {},
 ): Plan {
   const found = readSetup(root)
   const setup = { ...found, orm: choice.orm ?? found.orm, dialect: choice.dialect ?? found.dialect }
@@ -52,10 +52,15 @@ export function planInit(
     'ossia.json',
     `${JSON.stringify({ $schema: './node_modules/ossia/schema.json', goals: {}, tests: {} }, null, 2)}\n`,
   )
+  const authorize = choice.operators?.length ? planOperators(root, plan, setup, choice.operators) : undefined
   if (!setup.server) {
     const code = own ? planOwnDatabase(plan, setup) : planSharedDatabase(plan, setup, server)
-    create(server, serverFile(setup, code))
-  } else if (own && !hasOwn) {
+    create(server, serverFile(setup, code, authorize))
+  } else if (authorize) {
+    const code = `${authorize.imports.join('\n')}\n\n${authorize.code}`
+    plan.manual.push({ title: `Pass authorize to createOssia in ${server}`, code })
+  }
+  if (setup.server && own && !hasOwn) {
     const code = serverFile(setup, planOwnDatabase(plan, setup))
     plan.manual.push({ title: `Change the database in ${server}, keeping your own settings`, code })
   }
@@ -164,15 +169,78 @@ interface ServerCode {
   database: string
 }
 
-function serverFile(setup: Setup, { imports, database }: ServerCode): string {
-  return `${imports.join('\n')}
-import config from '${importPath(setup, serverPath(setup), 'ossia.json')}'
+interface Authorize {
+  imports: string[]
+  code: string
+}
 
+/** Let the people named in OSSIA_OPERATOR_EMAILS see results, once they have confirmed that address. */
+function planOperators(root: string, plan: Plan, setup: Setup, emails: string[]): Authorize | undefined {
+  const { auth } = setup
+  if (!auth) {
+    plan.manual.push({
+      title: 'Choose who may see results at /ossia. ossia cannot tell how people sign in',
+      code: "authorize: async () => (await getUser())?.role === 'admin',",
+    })
+    return undefined
+  }
+  const setting = `OSSIA_OPERATOR_EMAILS=${emails.join(',')}`
+  const env = read(root, '.env.local')
+  if (env === undefined) plan.files.push({ path: '.env.local', action: 'create', content: `${setting}\n` })
+  else if (!env.includes('OSSIA_OPERATOR_EMAILS=')) {
+    plan.files.push({
+      path: '.env.local',
+      action: 'edit',
+      content: `${env.trimEnd()}\n${setting}\n`.trimStart(),
+    })
+  }
+  plan.next.push(`Set ${setting} where your app runs`)
+
+  const operators = `const operators = (process.env.OSSIA_OPERATOR_EMAILS ?? '')
+  .toLowerCase()
+  .split(',')
+  .map((email) => email.trim())
+  .filter(Boolean)`
+  const check = (verified: string, email: string) =>
+    `  return Boolean(${verified} && operators.includes(${email}.toLowerCase()))`
+  if (auth.kind === 'clerk') {
+    return {
+      imports: [`import { currentUser } from '@clerk/nextjs/server'`],
+      code: `${operators}
+
+async function authorize() {
+  const email = (await currentUser())?.primaryEmailAddress
+${check(`email?.verification?.status === 'verified'`, 'email.emailAddress')}
+}`,
+    }
+  }
+  return {
+    imports: [
+      `import { headers } from 'next/headers'`,
+      `import { ${auth.name} } from '${importPath(setup, serverPath(setup), auth.file)}'`,
+    ],
+    code: `${operators}
+
+async function authorize() {
+  const user = (await ${auth.name}.api.getSession({ headers: await headers() }))?.user
+${check('user?.emailVerified', 'user.email')}
+}`,
+  }
+}
+
+function serverFile(setup: Setup, { imports, database }: ServerCode, authorize?: Authorize): string {
+  const who = authorize
+    ? `  // People in OSSIA_OPERATOR_EMAILS may see results at /ossia, once they have confirmed that address.
+  authorize,`
+    : `  // Who may see results at /ossia. Without this, they only show in development.
+  // authorize: async () => (await getUser())?.role === 'admin',`
+  return `${[...imports, ...(authorize?.imports ?? [])].join('\n')}
+import config from '${importPath(setup, serverPath(setup), 'ossia.json')}'
+${authorize ? `\n${authorize.code}\n` : ''}
 export const ossia = createOssia({
   config,
   database: ${database},
-  // Who may see results at /ossia. Without this, they only show in development.
-  // authorize: async () => (await getUser())?.role === 'admin',
+${who}
 })
 
 export const { track } = ossia
