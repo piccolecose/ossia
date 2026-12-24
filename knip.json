@@ -10,7 +10,8 @@
     "src/dashboard/index.tsx",
     "src/adapters/*.ts",
     "scripts/*.ts",
-    "e2e/*.spec.ts"
+    "e2e/*.spec.ts",
+    "site/{eleventy.config,demo}.js"
   ],
   "project": ["{src,scripts,test}/**/*.{ts,tsx}", "e2e/*.ts"],
   "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"],

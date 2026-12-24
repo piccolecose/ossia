@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ site.url }}{{ page.url }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ site.url }}/og.png">
+<meta property="og:url" content="{{ site.url }}{{ page.url }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="tt-canvas">
+<a class="tt-skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="tt-container site-header__inner">
+    <a class="tt-mark tt-mark--lg logo" href="/"><img src="/logo.svg" alt="" width="32" height="32">ossia</a>
+    <nav class="tt-nav" aria-label="Main">
+      <a href="/docs/"{% if page.url and page.url.startsWith('/docs/') %} aria-current="true"{% endif %}>Docs</a>
+      <a href="https://www.npmjs.com/package/@piccolecose/ossia">npm</a>
+      <a href="https://github.com/piccolecose/ossia">GitHub</a>
+    </nav>
+  </div>
+</header>
+{{ content | safe }}
+<footer class="site-footer">
+  <div class="tt-container site-footer__inner">
+    <p>ossia {{ site.version }}. MIT licence. In sheet music, an <i>ossia</i> is an alternative passage printed alongside the original.</p>
+    <p>Made by <a href="https://joshghent.com">Josh Ghent</a></p>
+  </div>
+</footer>
+</body>
+</html>

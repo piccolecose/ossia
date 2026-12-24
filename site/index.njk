@@ -1,0 +1,123 @@
+---
+layout: base.njk
+title: "ossia: A/B test React components in Next.js"
+description: "Copy Hero.tsx to Hero_B.tsx and change it. Half your visitors see the new one, and the results go into your own PostgreSQL, MySQL or SQLite database."
+---
+<main id="main">
+  <section class="tt-texture hero">
+    <div class="tt-container">
+      <h1 class="tt-display tt-display--hero"><span>Copy the file. </span><span>Name it <b class="b">_B</b>. </span><span>That’s the test.</span></h1>
+      <p class="lead">ossia shows half your visitors the new React component, keeps the results in your own database, and tells you which one did better. It’s for Next.js, and there’s no service to sign up for.</p>
+      <div class="hero__cta">
+        <a class="tt-btn tt-btn--primary tt-btn--xl" href="/docs/getting-started/">Set up ossia</a>
+        <pre class="tt-code"><code>npm install @piccolecose/ossia</code></pre>
+      </div>
+
+      <div class="demo" data-demo>
+        <div class="demo__files" aria-label="Files in your project">
+          <p class="demo__folder">components/</p>
+          <ul>
+            <li><code>Hero.tsx</code><span>picks one, written by ossia</span></li>
+            <li><code>Hero_<b class="a">A</b>.tsx</code><span>your original</span></li>
+            <li><code>Hero_<b class="b">B</b>.tsx</code><span>your copy</span></li>
+          </ul>
+          <div class="demo__visitors">
+            <button class="tt-btn tt-btn--secondary" type="button" data-send hidden>Send a visitor</button>
+            <p data-visitor>Send visitors, and ossia’s own code decides which file each one gets.</p>
+          </div>
+        </div>
+
+        <figure class="variant" data-variant="A">
+          <figcaption><code>Hero_<b class="a">A</b>.tsx</code><span class="tt-numeric" data-count></span></figcaption>
+          <pre class="variant__code" tabindex="0" aria-label="Code for variant A"><code>export default function Hero() {
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;Launch this week&lt;/h2&gt;
+      &lt;Button&gt;Get started&lt;/Button&gt;
+    &lt;/section&gt;
+  )
+}</code></pre>
+          <div class="variant__page"><p class="variant__title">Launch this week</p><span class="variant__button">Get started</span></div>
+        </figure>
+
+        <figure class="variant" data-variant="B">
+          <figcaption><code>Hero_<b class="b">B</b>.tsx</code><span class="tt-numeric" data-count></span></figcaption>
+          <pre class="variant__code" tabindex="0" aria-label="Code for variant B"><code>export default function Hero() {
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;<mark data-text="title">Launch today</mark>&lt;/h2&gt;
+      &lt;Button&gt;<mark data-text="button">Start free</mark>&lt;/Button&gt;
+    &lt;/section&gt;
+  )
+}</code></pre>
+          <div class="variant__page"><p class="variant__title" data-text="title">Launch today</p><span class="variant__button" data-text="button">Start free</span></div>
+        </figure>
+
+        <form class="demo__edit" data-edit hidden>
+          <div class="tt-field"><label for="title">Heading in B</label><input class="tt-input" id="title" name="title" maxlength="32" value="Launch today" autocomplete="off"></div>
+          <div class="tt-field"><label for="button">Button in B</label><input class="tt-input" id="button" name="button" maxlength="20" value="Start free" autocomplete="off"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="tt-container section">
+    <div class="tt-split">
+      <div>
+        <h2>Nothing else in your code changes</h2>
+        <p>Everything that imports <code>Hero</code> carries on importing <code>Hero</code>. While <code>next dev</code> runs, ossia notices the new file, keeps your original as A, and writes the file that picks one.</p>
+        <p>Each variant is an ordinary component, so your type checker, linter and reviewers see it like any other. When the test ends, <code>npx ossia promote hero B</code> leaves you with one <code>Hero.tsx</code>.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Copy the file and change it</h3><pre class="tt-code"><code>cp components/Hero.tsx components/Hero_B.tsx</code></pre></li>
+        <li><h3>Say what counts as a win</h3><pre class="tt-code"><code>await track('signup')</code></pre></li>
+        <li><h3>Deploy, wait, and read the answer</h3><pre class="tt-code"><code>npx ossia report hero</code></pre></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="tt-container section">
+    <div class="tt-panel tt-band-dark report">
+      <h2>An answer, with the odds and the risk</h2>
+      <p>A test runs for a fixed time, 28 days unless you change it, so checking early can’t fool you. This is the command’s own output for sample data.</p>
+      <pre tabindex="0" aria-label="Sample report"><code><span class="dim">$</span> npx ossia report hero
+
+{{ report | safe }}</code></pre>
+      <p><a href="/docs/results/">What each number means</a></p>
+    </div>
+  </section>
+
+  <section class="tt-container section">
+    <h2>What you’re adding to your app</h2>
+    <div class="tt-bento">
+      <div><h3>0 dependencies</h3><p>It uses the database client you already have: Drizzle, Prisma, pg, mysql2 or SQLite.</p></div>
+      <div><h3>About 1 KB for each page</h3><p>The server picks the variant before the page is sent, so nobody sees one change into the other.</p></div>
+      <div><h3>3 tables in your database</h3><p>Hashed IDs, never IP addresses or emails. ossia deletes the rows for individual people once a test ends.</p></div>
+      <div><h3>1 first-party cookie</h3><p>No consent banner is needed for it in the UK, France or California. <a href="/docs/privacy/#do-i-need-a-consent-banner">The reasoning, with sources</a></p></div>
+      <div><h3>Pages that keep working</h3><p>If the database is down, visitors still get their variant. Only the measurement is lost.</p></div>
+      <div><h3>Results closed by default</h3><p>In production nobody can read them until you say who may, or set a token.</p></div>
+    </div>
+  </section>
+
+  <section class="tt-container section">
+    <div class="tt-split">
+      <h2>When to use something else</h2>
+      <ul class="limits">
+        <li>You want more than two variants, a visual editor, or to target an audience.</li>
+        <li>You aren’t on Next.js 16 with the App Router.</li>
+        <li>The page has to stay cached by a CDN. A page with a test renders on every request. <a href="/docs/production/#behind-a-cdn">How to plan around it</a></li>
+        <li>The page gets very few visitors. <code>npx ossia plan</code> tells you what your traffic could detect before you start.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="tt-container section closing">
+    <h2 class="tt-display tt-display--lg">Start with one component</h2>
+    <p>Setup asks who may see results and what to test first, then shows every change before it makes one.</p>
+    <pre class="tt-code"><code>npm install @piccolecose/ossia
+npx ossia init</code></pre>
+    <p><a class="tt-btn tt-btn--secondary tt-btn--xl" href="/docs/getting-started/">Read the setup guide</a></p>
+  </section>
+</main>
+<script type="application/json" id="visitors">{{ visitors | dump | safe }}</script>
+<script src="/demo.js" defer></script>

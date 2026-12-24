@@ -1,0 +1,23 @@
+---
+layout: base.njk
+---
+<div class="tt-container docs">
+  <aside class="docs__side">
+    <details class="tt-disclose">
+      <summary>All pages</summary>
+      <nav class="tt-disclose__body" aria-label="Documentation">
+        {% for section in sidebar %}
+        <p class="docs__section">{{ section.name }}</p>
+        <ul>
+          {% for item in section.pages %}<li><a href="{{ item.url }}"{% if item.url == page.url %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+    </details>
+  </aside>
+  <main id="main" class="tt-prose docs__body">
+    {{ content | safe }}
+    <p class="docs__edit"><a href="{{ source }}">See this page on GitHub</a></p>
+  </main>
+</div>
