@@ -28,7 +28,7 @@ export function renderWrapper(test: Test, a: VariantFile, b: VariantFile): strin
   ]
 
   const lines = [
-    `import { split } from 'ossia/select'`,
+    `import { split } from '@piccolecose/ossia/select'`,
     `import ${imports('A').join(', ')} from ${from(a.path)}`,
     `import ${imports('B').join(', ')} from ${from(b.path)}`,
     '',

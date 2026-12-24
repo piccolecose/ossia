@@ -109,7 +109,7 @@ export function wrapProxy(source: string, config: string): string | undefined {
 
   const lastImport = body.findLast((node) => node.type === 'ImportDeclaration')
   const at = lastImport?.end ?? 0
-  const imports = `import { ossiaProxy } from 'ossia/proxy'\nimport ossiaConfig from '${config}'`
+  const imports = `import { ossiaProxy } from '@piccolecose/ossia/proxy'\nimport ossiaConfig from '${config}'`
   const withImports = lastImport
     ? `${wrapped.slice(0, at)}\n${imports}${wrapped.slice(at)}`
     : `${imports}\n\n${wrapped}`

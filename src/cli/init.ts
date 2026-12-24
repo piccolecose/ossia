@@ -50,7 +50,7 @@ export function planInit(
 
   create(
     'ossia.json',
-    `${JSON.stringify({ $schema: './node_modules/ossia/schema.json', goals: {}, tests: {} }, null, 2)}\n`,
+    `${JSON.stringify({ $schema: './node_modules/@piccolecose/ossia/schema.json', goals: {}, tests: {} }, null, 2)}\n`,
   )
   const authorize = choice.operators?.length ? planOperators(root, plan, setup, choice.operators) : undefined
   if (!setup.server) {
@@ -95,20 +95,23 @@ function planOwnDatabase(plan: Plan, { dialect, dependencies, ext }: Setup): Ser
 
   const { imports, client } = {
     pg: {
-      imports: [`import { fromPg } from 'ossia/pg'`, `import { Pool } from 'pg'`],
+      imports: [`import { fromPg } from '@piccolecose/ossia/pg'`, `import { Pool } from 'pg'`],
       client: 'fromPg(new Pool({ connectionString: url, max: 3 }))',
     },
     postgres: {
-      imports: [`import { fromPg } from 'ossia/pg'`, `import postgres from 'postgres'`],
+      imports: [`import { fromPg } from '@piccolecose/ossia/pg'`, `import postgres from 'postgres'`],
       client: 'fromPg(postgres(url, { max: 3 }))',
     },
     mysql2: {
-      imports: [`import { createPool } from 'mysql2/promise'`, `import { fromMysql } from 'ossia/mysql'`],
+      imports: [
+        `import { createPool } from 'mysql2/promise'`,
+        `import { fromMysql } from '@piccolecose/ossia/mysql'`,
+      ],
       client: 'fromMysql(createPool({ uri: url, connectionLimit: 3 }))',
     },
   }[driver]
   return {
-    imports: [...imports, `import { createOssia, ownDatabase } from 'ossia/server'`],
+    imports: [...imports, `import { createOssia, ownDatabase } from '@piccolecose/ossia/server'`],
     database: `ownDatabase((url) => ${client})`,
   }
 }
@@ -118,27 +121,32 @@ function planSharedDatabase(plan: Plan, setup: Setup, server: string): ServerCod
   const adapters = {
     drizzle: {
       name: 'fromDrizzle',
-      from: 'ossia/drizzle',
+      from: '@piccolecose/ossia/drizzle',
       client: 'db',
       call: (db: string) => `fromDrizzle(${db})`,
     },
     prisma: {
       name: 'fromPrisma',
-      from: 'ossia/prisma',
+      from: '@piccolecose/ossia/prisma',
       client: 'prisma',
       call: (db: string) => `fromPrisma(${db}, '${setup.dialect}')`,
     },
     none: {
-      postgres: { name: 'fromPg', from: 'ossia/pg', client: 'pool', call: (db: string) => `fromPg(${db})` },
+      postgres: {
+        name: 'fromPg',
+        from: '@piccolecose/ossia/pg',
+        client: 'pool',
+        call: (db: string) => `fromPg(${db})`,
+      },
       mysql: {
         name: 'fromMysql',
-        from: 'ossia/mysql',
+        from: '@piccolecose/ossia/mysql',
         client: 'pool',
         call: (db: string) => `fromMysql(${db})`,
       },
       sqlite: {
         name: 'fromSqlite',
-        from: 'ossia/sqlite',
+        from: '@piccolecose/ossia/sqlite',
         client: 'db',
         call: (db: string) => `fromSqlite(${db})`,
       },
@@ -155,7 +163,7 @@ function planSharedDatabase(plan: Plan, setup: Setup, server: string): ServerCod
   return {
     imports: [
       `import { ${adapter.name} } from '${adapter.from}'`,
-      `import { createOssia } from 'ossia/server'`,
+      `import { createOssia } from '@piccolecose/ossia/server'`,
       `import { ${client.name} } from '${importPath(setup, server, client.file)}'`,
     ],
     database: adapter.call(client.name),
@@ -251,7 +259,7 @@ export const { track } = ossia
 function planDashboard(root: string, plan: Plan, setup: Setup, create: Create) {
   if (setup.dashboard) return
   const path = `${setup.base}app/ossia/page.${setup.ext === 'ts' ? 'tsx' : 'jsx'}`
-  const content = `import { Dashboard } from 'ossia/dashboard'
+  const content = `import { Dashboard } from '@piccolecose/ossia/dashboard'
 import { ossia } from '${importPath(setup, path, serverPath(setup))}'
 
 export const metadata = { title: 'Test results', robots: { index: false } }
@@ -278,7 +286,7 @@ function planProxy(root: string, plan: Plan, setup: Setup, create: Create) {
   if (!setup.proxy) {
     create(
       path,
-      `import { ossiaProxy } from 'ossia/proxy'
+      `import { ossiaProxy } from '@piccolecose/ossia/proxy'
 ${config}
 
 export default ossiaProxy(ossia)
@@ -308,7 +316,7 @@ export const config = { matcher: ${MATCHER} }`,
   }
   plan.manual.push({
     title: `Wrap the function in ${setup.proxy}`,
-    code: `import { ossiaProxy } from 'ossia/proxy'
+    code: `import { ossiaProxy } from '@piccolecose/ossia/proxy'
 ${config}
 
 // Rename your function and remove its "export", so that Next.js runs this one.
@@ -325,7 +333,7 @@ function planNextConfig(root: string, plan: Plan, setup: Setup, create: Create) 
   if (!setup.nextConfig) {
     create(
       setup.ext === 'ts' ? 'next.config.ts' : 'next.config.mjs',
-      `import { withOssia } from 'ossia/next'\n\nexport default withOssia()\n`,
+      `import { withOssia } from '@piccolecose/ossia/next'\n\nexport default withOssia()\n`,
     )
     return
   }
@@ -336,7 +344,7 @@ function planNextConfig(root: string, plan: Plan, setup: Setup, create: Create) 
   else {
     plan.manual.push({
       title: `Wrap the config in ${setup.nextConfig}`,
-      code: `import { withOssia } from 'ossia/next'\n\nexport default withOssia(yourConfig)`,
+      code: `import { withOssia } from '@piccolecose/ossia/next'\n\nexport default withOssia(yourConfig)`,
     })
   }
 }
