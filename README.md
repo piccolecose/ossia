@@ -58,7 +58,7 @@ npm install ossia
 npx ossia init
 ```
 
-`init` lists the files it will change, and asks before touching them. It uses the database client you already have.
+`init` asks who may see results and which component to test first. Then it lists the files it will change, and asks before touching them. It uses the database client you already have.
 
 ### Create the tables
 

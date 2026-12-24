@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { count, percent } from '../core/format.ts'
 import { closesAt, type Report } from '../core/report.ts'
@@ -75,30 +77,47 @@ export const commands: Record<string, Command> = {
       dialect: value('postgres, mysql or sqlite'),
       orm: value('drizzle, prisma or none'),
       'own-user': flag('Connect as a separate database user, for extra security'),
+      operators: value('Emails that may see results, separated by commas'),
+      test: value('A component to start testing'),
+      goal: value('What the test should get more of, such as signup'),
     },
     async run({ flags }) {
       const root = process.cwd()
+      const asking = process.stdin.isTTY && !flags.yes && !flags['dry-run'] && !flags.json
+      const answers = asking ? await askSetup(root, flags) : flags
+      const operators = given(answers.operators)
+        ?.split(',')
+        .map((email) => email.trim())
+        .filter(Boolean)
       const plan = planInit(root, {
         ownUser: flags['own-user'] === true,
         orm: oneOf('orm', flags.orm, ['drizzle', 'prisma', 'none']),
         dialect: oneOf('dialect', flags.dialect, ['postgres', 'mysql', 'sqlite']),
+        operators,
       })
       const summary = plan.files
         .map(({ path, action }) => `  ${(action === 'create' ? good : caution)(action)}  ${path}`)
         .join('\n')
       const changes =
         plan.files.length > 0 ? `${bold('Changes')}\n${summary}` : 'Every file is already in place.'
-      const applied =
-        plan.files.length > 0 && !flags['dry-run'] && (flags.yes === true || (await confirm(changes)))
+      const asked = plan.files.length > 0 && !flags['dry-run'] && flags.yes !== true
+      const applied = plan.files.length > 0 && !flags['dry-run'] && (!asked || (await confirm(changes)))
       if (applied) applyPlan(root, plan)
+      const test = given(answers.test)
+      const started =
+        test && (applied || plan.files.length === 0) && !flags['dry-run']
+          ? startTest(root, test, { goal: given(answers.goal) })
+          : undefined
       const text = [
-        ...(applied || flags['dry-run'] || plan.files.length === 0 ? [changes] : ['Nothing was changed.']),
+        ...(asked ? [] : [changes]),
+        ...(asked && !applied ? ['Nothing was changed.'] : []),
         ...plan.manual.map(
           ({ title, code }) => `${caution('!')} ${bold(`Do this yourself: ${title}`)}\n${indent(code)}`,
         ),
-        `${bold('Next')}\n${indent(plan.next.join('\n'))}`,
+        ...(started ? [started.text] : []),
+        `${bold('Next')}\n${indent((started ? plan.next.filter((step) => !step.includes('split')) : plan.next).join('\n'))}`,
       ].join('\n\n')
-      return { data: { applied, ...plan }, text }
+      return { data: { applied, ...plan, test: started?.data }, text }
     },
   },
 
@@ -192,29 +211,13 @@ export const commands: Record<string, Command> = {
       const text = (name: string) => (typeof flags[name] === 'string' ? { [name]: flags[name] } : {})
       const number = (name: string) =>
         typeof flags[name] === 'string' ? { [name]: Number(flags[name]) } : {}
-      const result = split(findRoot(process.cwd()), required(args[0], 'a component file'), {
+      return startTest(findRoot(process.cwd()), required(args[0], 'a component file'), {
         ...text('goal'),
         ...text('id'),
         ...text('unit'),
         ...number('days'),
         ...number('window'),
       })
-      const lines = [`${tick()} Testing ${bold(result.id)}. Now edit ${accent(result.B)}.`]
-      if (result.newGoal) {
-        const { name, source } = result.newGoal
-        lines.push(
-          source === 'browser'
-            ? `Added the goal ${name}, recorded by clicks on data-goal="${name}".`
-            : `Added the goal ${name}. Record it on the server with track('${name}').`,
-        )
-      }
-      for (const importer of result.clientImporters) {
-        lines.push(
-          caution(`! ${importer} is a client component that imports it.`) +
-            ' Wrap the pages that use it in <ossia.Provider>, or everyone there sees A.',
-        )
-      }
-      return { data: result, text: lines.join('\n') }
     },
   },
 
@@ -431,6 +434,58 @@ async function withStore(flags: Input['flags'], run: (store: Store, root: string
     return await run(createStore(connection.database), root)
   } finally {
     await connection.close()
+  }
+}
+
+function startTest(root: string, file: string, options: Parameters<typeof split>[2]): Result {
+  const result = split(root, file, options)
+  const lines = [`${tick()} Testing ${bold(result.id)}. Now edit ${accent(result.B)}.`]
+  if (result.newGoal) {
+    const { name, source } = result.newGoal
+    lines.push(
+      source === 'browser'
+        ? `Added the goal ${name}, recorded by clicks on data-goal="${name}".`
+        : `Added the goal ${name}. Record it on the server with track('${name}').`,
+    )
+  }
+  for (const importer of result.clientImporters) {
+    lines.push(
+      caution(`! ${importer} is a client component that imports it.`) +
+        ' Wrap the pages that use it in <ossia.Provider>, or everyone there sees A.',
+    )
+  }
+  return { data: result, text: lines.join('\n') }
+}
+
+/** Ask for what `init` cannot find out by itself. Enter skips each question. */
+async function askSetup(root: string, flags: Input['flags']): Promise<Input['flags']> {
+  const terminal = createInterface({ input: process.stdin, output: process.stdout })
+  const ask = async (question: string) => (await terminal.question(`${bold(question)} `)).trim()
+  try {
+    const setup = readSetup(root)
+    const operators =
+      given(flags.operators) ??
+      (setup.auth && !setup.server
+        ? await ask('Who may see results? Enter emails separated by commas, or press Enter to skip:')
+        : undefined)
+    let test = given(flags.test)
+    while (test === undefined) {
+      const answer = await ask(
+        'Which component should be tested first? Enter its file, or press Enter to skip:',
+      )
+      if (!answer || (/\.[jt]sx$/.test(answer) && existsSync(join(root, answer)))) test = answer
+      else console.log(dim(`  ${answer} is not a .tsx or .jsx file in this project.`))
+    }
+    const goal =
+      given(flags.goal) ??
+      (test
+        ? await ask(
+            'What should it get more of, such as signup? Press Enter for engaged, which counts visits to a second page:',
+          )
+        : undefined)
+    return { ...flags, operators, test, goal }
+  } finally {
+    terminal.close()
   }
 }
 

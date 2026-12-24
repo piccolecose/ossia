@@ -315,6 +315,8 @@ describe('watchProject', () => {
   it('follows files as they are renamed and copied, including in new folders', async () => {
     const messages: string[] = []
     const stop = watchProject(root, (message) => messages.push(message))
+    // On macOS, changes made while a watcher is still starting are lost.
+    await new Promise((resolve) => setTimeout(resolve, 400))
     const source = read('src/Card.tsx')
     rmSync(join(root, 'src/Card.tsx'))
     write('src/Card_A.tsx', source)

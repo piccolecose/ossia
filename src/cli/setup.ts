@@ -31,6 +31,8 @@ export interface Setup {
   client?: { file: string; name: string }
   /** What `@/` points at, such as `src/`. */
   alias?: string
+  /** How people sign in, when ossia knows how to read a verified email from it. */
+  auth?: { kind: 'better-auth'; file: string; name: string } | { kind: 'clerk' }
 }
 
 export function readSetup(root: string): Setup {
@@ -58,6 +60,7 @@ export function readSetup(root: string): Setup {
     route: first(`${base}app/api/ossia/route.ts`, `${base}app/api/ossia/route.js`),
     dashboard: containing(/['"]ossia\/dashboard['"]/),
     client: findClient(root, sources, orm),
+    auth: findAuth(root, sources, dependencies),
     alias: /"@\/\*"\s*:\s*\[\s*"(?:\.\/)?([^"*]*)\*"/.exec(
       read(root, typed ? 'tsconfig.json' : 'jsconfig.json') ?? '',
     )?.[1],
@@ -116,6 +119,18 @@ function findClient(root: string, sources: string[], orm: Orm): Setup['client'] 
   for (const file of sources) {
     const name = pattern.exec(readFileSync(join(root, file), 'utf8'))?.[1]
     if (name) return { file, name }
+  }
+  return undefined
+}
+
+function findAuth(root: string, sources: string[], dependencies: Record<string, string>): Setup['auth'] {
+  if ('@clerk/nextjs' in dependencies) return { kind: 'clerk' }
+  if (!('better-auth' in dependencies)) return undefined
+  for (const file of sources) {
+    const name = /export\s+const\s+(\w+)\s*=\s*betterAuth\s*\(/.exec(
+      readFileSync(join(root, file), 'utf8'),
+    )?.[1]
+    if (name) return { kind: 'better-auth', file, name }
   }
   return undefined
 }

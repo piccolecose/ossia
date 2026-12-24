@@ -13,6 +13,11 @@ Add ossia to a project. Safe to run again.
 | `--dialect` | `postgres`, `mysql` or `sqlite`, if the guess is wrong |
 | `--orm` | `drizzle`, `prisma` or `none`, if the guess is wrong |
 | `--own-user` | Connect as [a separate database user](databases.md#extra-security-a-user-for-ossia), for extra security |
+| `--operators` | Emails that may see results, separated by commas. Needs better-auth or Clerk |
+| `--test` | A component to start testing |
+| `--goal` | What that test should get more of |
+
+In a terminal, `init` asks for any of the last three you leave out.
 
 ## `database`
 
