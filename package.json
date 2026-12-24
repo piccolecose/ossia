@@ -1,6 +1,6 @@
 {
   "name": "@piccolecose/ossia",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A/B test React components in Next.js with your own database. No service, no dependencies.",
   "keywords": [
     "a/b testing",
