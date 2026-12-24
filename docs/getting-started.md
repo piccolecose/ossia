@@ -26,7 +26,7 @@ Then it lists its changes and asks before making them:
 | `next.config.ts` | Keeps generated files up to date |
 | Your database schema | Three tables for ossia |
 
-ossia uses the database client your app already has. If `init` can't find it, it tells you which line to change. If you already have a `proxy.ts`, `init` renames your function to `appProxy` and runs it from `ossiaProxy`, so tests that import `proxy` keep working. Check its `matcher` afterwards: it has to include every page with a test, and `/api/ossia`.
+ossia uses the database client your app already has. If `init` can't find it, it tells you which line to change. If you already have a `proxy.ts`, `init` renames your function to `appProxy` and runs it from `ossiaProxy`, so tests that import `proxy` keep working. Check its `matcher` afterwards: it has to include every page with a test, and `/api/ossia`. Your function now runs on those pages too, so a check such as `startsWith('/account')` also catches `/account-takeover`. `init` points these out.
 
 ## 2. Create the tables
 

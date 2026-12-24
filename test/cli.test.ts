@@ -249,6 +249,16 @@ export const config = { matcher: ${MATCHER} }
     expect(out).not.toContain('Do this yourself: Wrap')
   })
 
+  it('warns about path checks that will now see every page', () => {
+    write(
+      'src/proxy.ts',
+      `export function proxy(request) {\n  if (request.nextUrl.pathname.startsWith('/account')) return gate(request)\n  if (request.nextUrl.pathname.startsWith('/api/')) return cors(request)\n}\n`,
+    )
+    const { out } = ossia('init', '--yes')
+    expect(out).toContain(`startsWith('/account') also matches pages such as /account-settings`)
+    expect(out).not.toContain(`startsWith('/api/')`)
+  })
+
   it('wraps a default export, and still asks for a matcher that reaches ossia', () => {
     write(
       'src/proxy.ts',

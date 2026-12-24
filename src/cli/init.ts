@@ -304,6 +304,7 @@ export const config = { matcher: ${MATCHER} }
     : wrapProxy(current, importPath(setup, setup.proxy, 'ossia.json'))
   if (wrapped) {
     plan.files.push({ path: setup.proxy, action: 'edit', content: wrapped })
+    planPrefixChecks(plan, setup.proxy, current)
     if (findProxyProblem(wrapped) || !reaches(wrapped, '/')) {
       plan.manual.push({
         title: `Change the matcher in ${setup.proxy}`,
@@ -326,6 +327,21 @@ export const proxy = ossiaProxy(ossia, { proxy: yourProxy })
 // It has to include every page with a test, and /api/ossia. Your function
 // still runs on every path it matches, so keep its own path checks.
 export const config = { matcher: ${MATCHER} }`,
+  })
+}
+
+/** The proxy now runs on every page, so a check such as startsWith('/account') sees /account-settings too. */
+function planPrefixChecks(plan: Plan, path: string, source: string) {
+  const checks = [...source.matchAll(/startsWith\(\s*['"](\/[\w-]+)['"]\s*\)/g)].map(([, prefix]) => prefix)
+  if (checks.length === 0) return
+  plan.manual.push({
+    title: `Check the path tests in ${path}, which now runs on every page`,
+    code: [...new Set(checks)]
+      .map(
+        (prefix) =>
+          `// startsWith('${prefix}') also matches pages such as ${prefix}-settings.\n// Use pathname === '${prefix}' || pathname.startsWith('${prefix}/') to match only ${prefix}.`,
+      )
+      .join('\n'),
   })
 }
 
