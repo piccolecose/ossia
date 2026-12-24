@@ -119,4 +119,4 @@ If you test `Hero` again, it starts as version 2 with its own results.
 
 ## Without the command
 
-You can make the variants by hand: rename `Hero.tsx` to `Hero_A.tsx`, and copy it to `Hero_B.tsx`. `next dev` notices the pair, writes `Hero.tsx` and adds the test to `ossia.json`, where you can set its [goal](configuration.md).
+Copy `Hero.tsx` to `Hero_B.tsx` and change it. `next dev` notices the new file, keeps your original as `Hero_A.tsx`, writes `Hero.tsx` and adds the test to `ossia.json`, where you can set its [goal](configuration.md).

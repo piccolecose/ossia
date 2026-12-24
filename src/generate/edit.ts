@@ -68,23 +68,41 @@ export function split(root: string, path: string, { id, ...settings }: SplitOpti
     const [problem] = generate(root, { write: true }).problems
     if (problem) throw problem
   })
-  return { id: testId, file, ...paths, newGoal, clientImporters: findClientImporters(root, file) }
+  return {
+    id: testId,
+    file,
+    ...paths,
+    newGoal,
+    clientImporters: findClientImporters(root, file),
+    pages: findPages(root, file),
+  }
 }
 
 /** Client components that import `file`. Without <ossia.Provider> on the page, they always show variant A. */
-function findClientImporters(root: string, file: string): string[] {
+const findClientImporters = (root: string, file: string) =>
+  findImporters(root, file).filter((other) => /^\s*['"]use client['"]/.test(read(root, other) ?? ''))
+
+/** Pages that show `file`, directly or not. They stop being built ahead of time while it is tested. */
+function findPages(root: string, file: string): string[] {
+  const seen = new Set([file])
+  for (const each of seen) for (const importer of findImporters(root, each)) seen.add(importer)
+  return [...seen]
+    .filter((each) => /(^|\/)app\/(.*\/)?page\.[jt]sx?$/.test(each))
+    .filter((each) => !/dynamic\s*=\s*['"]force-dynamic['"]/.test(read(root, each) ?? ''))
+    .toSorted()
+}
+
+function findImporters(root: string, file: string): string[] {
   const target = withoutExtension(file)
-  return listFiles(root, /\.[jt]sx?$/).filter((other) => {
-    const text = read(root, other) ?? ''
-    if (!/^\s*['"]use client['"]/.test(text)) return false
-    return [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].some(([, specifier = '']) => {
+  return listFiles(root, /\.[jt]sx?$/).filter((other) =>
+    [...(read(root, other) ?? '').matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].some(([, specifier = '']) => {
       // ponytail: assumes an alias like @/ points at the root or src/. Read tsconfig paths if one points elsewhere.
       const path = specifier.startsWith('.')
         ? posix.join(posix.dirname(other), specifier)
         : specifier.replace(/^[@~#]\//, '')
       return [path, `src/${path}`].some((candidate) => withoutExtension(candidate) === target)
-    })
-  })
+    }),
+  )
 }
 
 const withoutExtension = (path: string) => path.replace(/\.[jt]sx?$/, '').replace(/\/index$/, '')

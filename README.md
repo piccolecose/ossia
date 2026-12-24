@@ -23,7 +23,7 @@
 
 ## What is it?
 
-Copy `Hero.tsx` to `Hero_A.tsx` and `Hero_B.tsx`, change B, and half your visitors see it. Imports stay the same. Results go into your own PostgreSQL, MySQL or SQLite database, and a report tells you which variant did better.
+Copy `Hero.tsx` to `Hero_B.tsx`, change it, and half your visitors see it. Imports stay the same. Results go into your own PostgreSQL, MySQL or SQLite database, and a report tells you which variant did better.
 
 - **Tests are ordinary files.** Each variant is a normal component that you can lint, type check and review. Finishing a test leaves one ordinary file.
 - **It never breaks a page.** If the database is down, visitors still get their variant. Only the measurement is lost.
@@ -75,6 +75,8 @@ npx ossia split src/components/Hero.tsx --goal signup
 ```
 
 Now edit `Hero_B.tsx`.
+
+Or skip the command. While `next dev` runs, copy `Hero.tsx` to `Hero_B.tsx`, and ossia starts the test for you.
 
 ### Record the goal
 

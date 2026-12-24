@@ -310,6 +310,7 @@ export const config = { matcher: ${MATCHER} }
         title: `Change the matcher in ${setup.proxy}`,
         code: `// It has to include every page with a test, and /api/ossia. Your function
 // still runs on every path it matches, so keep its own path checks.
+// Leave out pages that a CDN caches: see "Behind a CDN" in docs/production.md.
 export const config = { matcher: ${MATCHER} }`,
       })
     }
@@ -326,6 +327,7 @@ export const proxy = ossiaProxy(ossia, { proxy: yourProxy })
 
 // It has to include every page with a test, and /api/ossia. Your function
 // still runs on every path it matches, so keep its own path checks.
+// Leave out pages that a CDN caches: see "Behind a CDN" in docs/production.md.
 export const config = { matcher: ${MATCHER} }`,
   })
 }
