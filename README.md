@@ -32,7 +32,7 @@ Copy `Hero.tsx` to `Hero_B.tsx`, change it, and half your visitors see it. Impor
 - **Visitors stay private.** ossia uses one first-party cookie, stores hashed IDs, and deletes individual rows once tests finish. It's built to need [no consent banner in the UK, France or California](docs/privacy.md#do-i-need-a-consent-banner).
 - **It can be locked down.** Give ossia [its own database user](docs/databases.md#extra-security-a-user-for-ossia), and it can't see the rest of your data.
 
-There is no service to sign up for, and nothing else is installed. ossia adds about 1 KB to a page.
+ossia is a library that runs inside your app. There is no server to host, no account to make, and nothing is sent anywhere else. ossia adds about 1 KB to a page.
 
 Try something else if you need more than two variants, visual editing or targeting by audience.
 

@@ -1,12 +1,12 @@
 ---
 layout: base.njk
 title: "ossia: A/B testing for React components in Next.js"
-description: "Add Hero_B.tsx next to Hero.tsx and half your visitors see it. ossia counts sign-ups in your own database and reports which version did better."
+description: "An npm package for A/B testing React components. It runs inside your Next.js app and saves the results in your own database. There is no service to sign up to."
 ---
 <main id="main">
   <section class="wrap hero">
-    <h1>Add <span class="b">Hero_B.tsx</span> and you have an A/B test</h1>
-    <p class="lead">Copy a React component, change the part you want to test, and half your visitors will get the new version. ossia counts the sign-ups in your own database, so you can see which one did better. It works with Next.js.</p>
+    <h1>A/B testing is a <span class="b">filename</span> away</h1>
+    <p class="lead">Copy <code>Hero.tsx</code> to <code>Hero_B.tsx</code>, change it, and half your visitors will get the new version. ossia is an npm package that runs inside your Next.js app and saves the results in your own database.</p>
     <div class="actions">
       <a class="pill" href="/docs/getting-started/">Get started</a>
       <a class="pill pill--line" href="/docs/">Read the docs</a>
@@ -59,9 +59,27 @@ description: "Add Hero_B.tsx next to Hero.tsx and half your visitors see it. oss
     </div>
   </section>
 
+  <section class="wrap section split">
+    <div>
+      <h2>It runs in your app and uses your database</h2>
+      <p>Most A/B testing tools are a service. Some are open source, but you still have to host them or pay someone who does. ossia is a library, so there’s no server to run and no account to make.</p>
+      <p>Your app writes visits and sign-ups to three tables, using the database connection it already has. Nothing gets sent to us or anyone else.</p>
+      <p><a href="/docs/databases/">Supported databases</a></p>
+    </div>
+    <div class="window tables">
+      <p class="window__title"><span>Your database</span><span>Postgres, MySQL or SQLite</span></p>
+      <ul>
+        <li><code>users</code><span>yours</span></li>
+        <li><code>orders</code><span>yours</span></li>
+        <li class="is-ossia"><code>ossia_tests</code><span>when each test started and stopped</span></li>
+        <li class="is-ossia"><code>ossia_enrolments</code><span>who saw A and who saw B, as hashed IDs</span></li>
+        <li class="is-ossia"><code>ossia_events</code><span>who went on to sign up</span></li>
+      </ul>
+    </div>
+  </section>
 {% if hasVideo %}
   <section class="wrap section">
-    <h2>A whole test in 44 seconds</h2>
+    <h2>A whole test in 50 seconds</h2>
     <video controls playsinline preload="none" poster="/media/ossia-launch.jpg" width="1920" height="1080" aria-label="Video of an ossia test, from copying the file to reading the report. It has no sound."><source src="/media/ossia-launch.mp4" type="video/mp4"></video>
   </section>
 {% endif %}
