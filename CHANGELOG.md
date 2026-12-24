@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/piccolecose/ossia/compare/v0.2.0...v0.2.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* point out path checks that a wrapped proxy now runs on every page ([#10](https://github.com/piccolecose/ossia/issues/10)) ([06ff8af](https://github.com/piccolecose/ossia/commit/06ff8afd39111faf2241e0633802710bc339d0b9))
+
 ## [0.2.0](https://github.com/piccolecose/ossia/compare/v0.1.0...v0.2.0) (2026-12-24)
 
 
