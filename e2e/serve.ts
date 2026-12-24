@@ -10,14 +10,14 @@ const env = { ...process.env, MODE: mode, NEXT_TELEMETRY_DISABLED: '1', OSSIA_TO
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { cwd, env, stdio: 'inherit' })
 const next = join(import.meta.dirname, '../node_modules/.bin/next')
-const ossia = (...args: string[]) => run('node', 'node_modules/ossia/dist/cli.js', ...args)
+const ossia = (...args: string[]) => run('node', 'node_modules/@piccolecose/ossia/dist/cli.js', ...args)
 
 // Install
 rmSync(cwd, { recursive: true, force: true })
 cpSync(join(import.meta.dirname, 'app'), cwd, { recursive: true })
-mkdirSync(join(cwd, 'node_modules/ossia'), { recursive: true })
+mkdirSync(join(cwd, 'node_modules/@piccolecose/ossia'), { recursive: true })
 const tarball = readdirSync(join(cwd, '..')).find((file) => file.endsWith('.tgz')) ?? ''
-run('tar', '-xzf', join('..', tarball), '-C', 'node_modules/ossia', '--strip-components=1')
+run('tar', '-xzf', join('..', tarball), '-C', 'node_modules/@piccolecose/ossia', '--strip-components=1')
 
 // Set up
 ossia('init', '--yes', '--dialect', 'sqlite')

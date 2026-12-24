@@ -5,10 +5,10 @@
 </h1>
 
 <p>
-  <a href="https://www.npmjs.com/package/ossia"><img alt="npm" src="https://img.shields.io/npm/v/ossia"></a>
+  <a href="https://www.npmjs.com/package/@piccolecose/ossia"><img alt="npm" src="https://img.shields.io/npm/v/@piccolecose/ossia"></a>
   <a href="https://github.com/piccolecose/ossia/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/piccolecose/ossia/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/npm/l/ossia"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/npm/l/@piccolecose/ossia"></a>
 </p>
 
 <p><b>A/B test React components in Next.js with your own database.</b></p>
@@ -54,7 +54,7 @@ You need a Next.js 16 project that uses the App Router.
 ### Install ossia
 
 ```sh
-npm install ossia
+npm install @piccolecose/ossia
 npx ossia init
 ```
 
@@ -116,10 +116,10 @@ The [documentation](docs/index.md) covers [production](docs/production.md), [goa
 
 ## For coding agents
 
-The package includes its own documentation in `node_modules/ossia/docs`, and a skill you can copy into your project:
+The package includes its own documentation in `node_modules/@piccolecose/ossia/docs`, and a skill you can copy into your project:
 
 ```sh
-mkdir -p .claude/skills && cp -r node_modules/ossia/skills/ossia .claude/skills/
+mkdir -p .claude/skills && cp -r node_modules/@piccolecose/ossia/skills/ossia .claude/skills/
 ```
 
 ## Contributing

@@ -7,7 +7,7 @@ ossia works with PostgreSQL, MySQL 8 and SQLite. It keeps everything in three ta
 Pass ossia the database client your app already uses. This is what `init` sets up:
 
 ```ts
-import { fromDrizzle } from 'ossia/drizzle'
+import { fromDrizzle } from '@piccolecose/ossia/drizzle'
 import { db } from '@/db'
 
 export const ossia = createOssia({ config, database: fromDrizzle(db) })
@@ -15,18 +15,18 @@ export const ossia = createOssia({ config, database: fromDrizzle(db) })
 
 | You use | Adapter |
 | --- | --- |
-| Drizzle | `fromDrizzle(db)` from `ossia/drizzle` |
-| Prisma 7 | `fromPrisma(prisma, 'postgres')` from `ossia/prisma` |
-| `pg` or `postgres` | `fromPg(pool)` from `ossia/pg` |
-| `mysql2` | `fromMysql(pool)` from `ossia/mysql` |
-| `node:sqlite` or `better-sqlite3` | `fromSqlite(db)` from `ossia/sqlite` |
+| Drizzle | `fromDrizzle(db)` from `@piccolecose/ossia/drizzle` |
+| Prisma 7 | `fromPrisma(prisma, 'postgres')` from `@piccolecose/ossia/prisma` |
+| `pg` or `postgres` | `fromPg(pool)` from `@piccolecose/ossia/pg` |
+| `mysql2` | `fromMysql(pool)` from `@piccolecose/ossia/mysql` |
+| `node:sqlite` or `better-sqlite3` | `fromSqlite(db)` from `@piccolecose/ossia/sqlite` |
 
 You create the tables with your own migrations. `init` adds them to your Drizzle or Prisma schema, or writes `ossia.sql`, and prints the command to run. `npx ossia schema` shows them.
 
 For anything else, write a function that runs a query:
 
 ```ts
-import type { Database } from 'ossia'
+import type { Database } from '@piccolecose/ossia'
 
 const database: Database = {
   dialect: 'postgres',
@@ -47,8 +47,8 @@ npx ossia database --apply
 The first command writes the code below, or shows you what to change if ossia is already set up. The second creates the user and schema with your `DATABASE_URL`, and prints an `OSSIA_DATABASE_URL` for `.env.local`. Leave out `--apply` to see the SQL and run it yourself.
 
 ```ts
-import { fromPg } from 'ossia/pg'
-import { createOssia, ownDatabase } from 'ossia/server'
+import { fromPg } from '@piccolecose/ossia/pg'
+import { createOssia, ownDatabase } from '@piccolecose/ossia/server'
 import postgres from 'postgres'
 
 export const ossia = createOssia({

@@ -1,4 +1,4 @@
-import { OssiaGoals } from 'ossia/goals'
+import { OssiaGoals } from '@piccolecose/ossia/goals'
 import { ossia } from '@/ossia.server'
 
 export default function Layout({ children }: { children: React.ReactNode }) {

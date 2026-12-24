@@ -4,7 +4,7 @@ Everything is in `ossia.json`. Commands edit it, and so can you.
 
 ```json
 {
-  "$schema": "./node_modules/ossia/schema.json",
+  "$schema": "./node_modules/@piccolecose/ossia/schema.json",
   "goals": {
     "signup": "server",
     "demo.opened": "browser"
@@ -40,7 +40,7 @@ A test's settings are fixed once its first visitor arrives. To change them, rais
 ## Proxy
 
 ```ts
-import { ossiaProxy } from 'ossia/proxy'
+import { ossiaProxy } from '@piccolecose/ossia/proxy'
 
 export default ossiaProxy(config, {
   proxy: yourExistingProxy,

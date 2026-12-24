@@ -29,7 +29,7 @@ Goal names are typed, so a misspelling is a type error.
 Declare the goal as `"browser"` in `ossia.json`, and add `<OssiaGoals />` to your root layout once. `split --goal` declares it for you if the component already has the `data-goal`.
 
 ```tsx
-import { OssiaGoals } from 'ossia/goals'
+import { OssiaGoals } from '@piccolecose/ossia/goals'
 
 <button data-goal="demo.opened">Watch the demo</button>
 <OssiaGoals />

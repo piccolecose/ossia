@@ -58,7 +58,7 @@ export function readSetup(root: string): Setup {
     middleware: first(`${base}middleware.ts`, `${base}middleware.js`),
     server: containing(/\bcreateOssia\s*\(/),
     route: first(`${base}app/api/ossia/route.ts`, `${base}app/api/ossia/route.js`),
-    dashboard: containing(/['"]ossia\/dashboard['"]/),
+    dashboard: containing(/['"]@piccolecose\/ossia\/dashboard['"]/),
     client: findClient(root, sources, orm),
     auth: findAuth(root, sources, dependencies),
     alias: /"@\/\*"\s*:\s*\[\s*"(?:\.\/)?([^"*]*)\*"/.exec(
@@ -152,5 +152,5 @@ export function wrapNextConfig(source: string): string | undefined {
   if (!exported || !usable.includes(exported.type)) return undefined
   const [start, end] = [exported.start ?? 0, exported.end ?? 0]
   const wrapped = `${source.slice(0, start)}withOssia(${source.slice(start, end)})${source.slice(end)}`
-  return `import { withOssia } from 'ossia/next'\n${wrapped}`
+  return `import { withOssia } from '@piccolecose/ossia/next'\n${wrapped}`
 }

@@ -5,7 +5,7 @@ You need Next.js 16 with the App Router (and `proxy.ts`, not the older `middlewa
 ## 1. Add ossia to your project
 
 ```sh
-npm install ossia
+npm install @piccolecose/ossia
 npx ossia init
 ```
 

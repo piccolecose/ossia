@@ -54,9 +54,9 @@ describe('init', () => {
     expect(out).toContain('npx ossia database --apply')
     expect(out).not.toContain('npm install')
     expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
-      "import { fromPg } from 'ossia/pg'
+      "import { fromPg } from '@piccolecose/ossia/pg'
       import postgres from 'postgres'
-      import { createOssia, ownDatabase } from 'ossia/server'
+      import { createOssia, ownDatabase } from '@piccolecose/ossia/server'
       import config from '../ossia.json'
 
       export const ossia = createOssia({
@@ -70,7 +70,7 @@ describe('init', () => {
       "
     `)
     expect(read('src/app/ossia/page.tsx')).toMatchInlineSnapshot(`
-      "import { Dashboard } from 'ossia/dashboard'
+      "import { Dashboard } from '@piccolecose/ossia/dashboard'
       import { ossia } from '@/ossia.server'
 
       export const metadata = { title: 'Test results', robots: { index: false } }
@@ -118,7 +118,7 @@ describe('init', () => {
 
   it('does not add a results page where there is one, or where it would have no layout', () => {
     expect(ossia('init', '--dry-run').out).toContain('Do this yourself: Add a page for results')
-    write('src/app/admin/page.tsx', `import { Dashboard } from 'ossia/dashboard'\n`)
+    write('src/app/admin/page.tsx', `import { Dashboard } from '@piccolecose/ossia/dashboard'\n`)
     expect(ossia('init', '--dry-run').out).not.toContain('a page for results')
   })
 
@@ -132,8 +132,8 @@ describe('init', () => {
     expect(ossia('init', '--yes')).toMatchObject({ status: 0, err: '' })
 
     expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
-      "import { fromDrizzle } from 'ossia/drizzle'
-      import { createOssia } from 'ossia/server'
+      "import { fromDrizzle } from '@piccolecose/ossia/drizzle'
+      import { createOssia } from '@piccolecose/ossia/server'
       import { db } from '@/db'
       import config from '../ossia.json'
 
@@ -155,7 +155,7 @@ describe('init', () => {
       "
     `)
     expect(read('src/proxy.ts')).toMatchInlineSnapshot(`
-      "import { ossiaProxy } from 'ossia/proxy'
+      "import { ossiaProxy } from '@piccolecose/ossia/proxy'
       import ossia from '../ossia.json'
 
       export default ossiaProxy(ossia)
@@ -165,7 +165,7 @@ describe('init', () => {
       "
     `)
     expect(read('next.config.ts')).toMatchInlineSnapshot(`
-      "import { withOssia } from 'ossia/next'
+      "import { withOssia } from '@piccolecose/ossia/next'
       const nextConfig = { reactStrictMode: true }
 
       export default withOssia(nextConfig)
@@ -233,7 +233,7 @@ export const config = { matcher: ${MATCHER} }
     const { out } = ossia('init', '--yes')
     expect(read('src/proxy.ts')).toMatchInlineSnapshot(`
       "import { NextResponse, type NextRequest } from 'next/server'
-      import { ossiaProxy } from 'ossia/proxy'
+      import { ossiaProxy } from '@piccolecose/ossia/proxy'
       import ossiaConfig from '../ossia.json'
 
       async function appProxy(request: NextRequest) {
@@ -256,7 +256,7 @@ export const config = { matcher: ${MATCHER} }
     )
     const { out } = ossia('init', '--yes')
     expect(read('src/proxy.ts')).toMatchInlineSnapshot(`
-      "import { ossiaProxy } from 'ossia/proxy'
+      "import { ossiaProxy } from '@piccolecose/ossia/proxy'
       import ossiaConfig from '../ossia.json'
 
       const appProxy = (request) => undefined
@@ -287,8 +287,8 @@ export const config = { matcher: ${MATCHER} }
     write('src/db/index.ts', 'export const db = drizzle(pool)\n')
     const { out } = ossia('init', '--yes', '--operators', 'Ana@example.com, bo@example.com')
     expect(read('src/ossia.server.ts')).toMatchInlineSnapshot(`
-      "import { fromDrizzle } from 'ossia/drizzle'
-      import { createOssia } from 'ossia/server'
+      "import { fromDrizzle } from '@piccolecose/ossia/drizzle'
+      import { createOssia } from '@piccolecose/ossia/server'
       import { db } from '@/db'
       import { headers } from 'next/headers'
       import { auth } from '@/lib/auth'
@@ -449,7 +449,7 @@ describe('a test from start to finish', () => {
 })
 
 describe('findProxyProblem', () => {
-  const use = `import { ossiaProxy } from 'ossia/proxy'\nexport default ossiaProxy(tests, { proxy })\n`
+  const use = `import { ossiaProxy } from '@piccolecose/ossia/proxy'\nexport default ossiaProxy(tests, { proxy })\n`
 
   it.each([
     ['nothing from ossia', 'export function proxy() {}', 'ossia init'],
