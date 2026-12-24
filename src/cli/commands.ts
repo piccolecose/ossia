@@ -454,6 +454,12 @@ function startTest(root: string, file: string, options: Parameters<typeof split>
         ' Wrap the pages that use it in <ossia.Provider>, or everyone there sees A.',
     )
   }
+  if (result.pages.length > 0) {
+    lines.push(
+      caution(`! ${result.pages.join(', ')} will render on every request.`) +
+        ' A CDN cannot cache a page while part of it is tested.',
+    )
+  }
   return { data: result, text: lines.join('\n') }
 }
 

@@ -53,7 +53,8 @@ export interface Outcome {
 }
 
 /**
- * Bring every wrapper up to date, adding tests for variant pairs that were made by hand.
+ * Bring every wrapper up to date, adding tests for variants that were made by hand.
+ * `Card_B.tsx` beside an ordinary `Card.tsx` is enough: the original becomes `Card_A.tsx`.
  * With `write: false`, only report what would change.
  */
 export function generate(root: string, options: { write: boolean; force?: boolean }): Outcome {
@@ -70,8 +71,11 @@ export function generate(root: string, options: { write: boolean; force?: boolea
     if (options.write) writeConfig(root, config)
   }
 
+  startFromOriginals(root, config, known, outcome, options.write)
+
   const { tests, suffixes } = parseConfig(config)
   for (const test of tests) {
+    if (outcome.changed.includes(test.file)) continue
     try {
       const wrapper = buildWrapper(root, test, suffixes)
       const current = read(root, test.file)
@@ -84,6 +88,39 @@ export function generate(root: string, options: { write: boolean; force?: boolea
     }
   }
   return outcome
+}
+
+/** Start a test for each variant B whose original has not been split yet. */
+function startFromOriginals(
+  root: string,
+  config: Config,
+  { tests, suffixes }: Project,
+  outcome: Outcome,
+  write: boolean,
+) {
+  for (const file of findLoneVariants(root, suffixes)) {
+    if (tests.some((test) => test.file === file)) continue
+    const paths = variantPaths(file, suffixes)
+    const [original, b] = [read(root, file) ?? '', read(root, paths.B) ?? '']
+    if (wrapperState(original) !== 'foreign') continue
+    try {
+      const id = newId(file, config)
+      const next = structuredClone(config)
+      addTest(next, id, { file })
+      const test = parseConfig(next).tests.find((each) => each.id === id) as Test
+      const wrapper = renderWrapper(test, { path: paths.A, source: original }, { path: paths.B, source: b })
+      config.tests = next.tests
+      if (!outcome.changed.includes(CONFIG)) outcome.changed.push(CONFIG)
+      outcome.changed.push(paths.A, file)
+      if (!write) continue
+      // In this order, the page always has a working component to import.
+      writeAtomic(join(root, paths.A), original)
+      writeAtomic(join(root, file), wrapper)
+      writeConfig(root, config)
+    } catch (error) {
+      outcome.problems.push(toProblem(error, file))
+    }
+  }
 }
 
 function buildWrapper(root: string, test: Test, suffixes: [string, string]): string {
@@ -136,6 +173,17 @@ function findPairs(root: string, suffixes: [string, string]): string[] {
     return basename(original).startsWith('.') || !files.has(variantPaths(original, suffixes).B)
       ? []
       : [original]
+  })
+}
+
+/** Original paths of every variant B that has no variant A. */
+function findLoneVariants(root: string, [a, b]: [string, string]): string[] {
+  const files = new Set(listComponents(root))
+  return [...files].flatMap((path) => {
+    const name = path.replace(COMPONENT, '')
+    if (!name.endsWith(b)) return []
+    const original = name.slice(0, -b.length) + (COMPONENT.exec(path)?.[0] ?? '')
+    return files.has(original) && !files.has(variantPaths(original, [a, b]).A) ? [original] : []
   })
 }
 

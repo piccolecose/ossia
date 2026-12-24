@@ -18,6 +18,16 @@ Add `?ossia=B` to any address: `https://example.com/?ossia=B`. It works in every
 
 This gives nothing away, because half of your visitors see each variant anyway. If a variant has to stay secret until launch, don't deploy it yet.
 
+## Behind a CDN
+
+A CDN such as Cloudflare can cache a page that Next.js builds ahead of time. Testing part of that page ends that, because each visitor may get a different variant. `ossia split` lists the pages it affects.
+
+The proxy matters too. It gives new visitors a cookie, and marks those responses `private, no-store` so that no two people share an ID. If you rely on the CDN's copy of a page, leave that page out of the `matcher` in `proxy.ts`:
+
+```ts
+export const config = { matcher: ['/signup', '/pricing', '/api/:path*'] }
+```
+
 ## Reading the results
 
 You don't need access to the production database. There are three ways to read them.
