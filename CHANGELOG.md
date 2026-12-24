@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/piccolecose/ossia/compare/v0.1.0...v0.2.0) (2026-12-24)
+
+
+### Features
+
+* ask who sees results and what to test first during init ([#8](https://github.com/piccolecose/ossia/issues/8)) ([2bdbd43](https://github.com/piccolecose/ossia/commit/2bdbd436c6cd2954ee909bbe51f212d8b5e49f98))
+
+
+### Bug Fixes
+
+* publish as @piccolecose/ossia ([#9](https://github.com/piccolecose/ossia/issues/9)) ([3be200a](https://github.com/piccolecose/ossia/commit/3be200a32d3b8d06bc736c96558459b996dc2f9c))
+* wrap an existing proxy during init ([#6](https://github.com/piccolecose/ossia/issues/6)) ([cb4b46b](https://github.com/piccolecose/ossia/commit/cb4b46b4f2444d9d6b7feb97631c6a7b7c6f0eaa))
+
 ## 0.1.0 (2026-12-23)
 
 
