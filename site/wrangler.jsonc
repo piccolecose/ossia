@@ -2,6 +2,12 @@
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "ossia-site",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./_site", "not_found_handling": "404-page" },
+  "main": "worker.js",
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/media/*"],
+  },
   "routes": [{ "pattern": "ossia.joshghent.com", "custom_domain": true }],
 }
