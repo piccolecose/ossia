@@ -1,8 +1,8 @@
 // Draws the pictures in the README and docs from real output: FORCE_COLOR=1 node scripts/screenshot.ts
 import { chromium } from '@playwright/test'
-import { build } from 'esbuild'
 import { formatReport } from '../src/cli/results.ts'
 import { sample } from '../test/sample.ts'
+import { renderDashboard } from './dashboard.ts'
 
 const STYLES: Record<string, string> = {
   1: 'font-weight: bold',
@@ -17,42 +17,7 @@ const terminal = output.replaceAll(/\u001B\[(\d+)m/g, (_, code: string) => {
   return style ? `<span style="${style}">` : '</span>'
 })
 
-// The dashboard is a server component. Rendering it outside Next.js needs a stand-in for `connection()`.
-await build({
-  stdin: {
-    contents: `
-      import { renderToReadableStream } from 'react-dom/server'
-      import { Dashboard } from './src/dashboard/index.tsx'
-      import { sample } from './test/sample.ts'
-      const ossia = { authorize: async () => true, reports: async () => [sample] }
-      const stream = await renderToReadableStream(<Dashboard ossia={ossia} />)
-      await stream.allReady
-      export default await new Response(stream).text()`,
-    loader: 'tsx',
-    resolveDir: '.',
-  },
-  bundle: true,
-  outfile: 'node_modules/.cache/ossia-dashboard.mjs',
-  external: ['react', 'react-dom'],
-  platform: 'node',
-  format: 'esm',
-  jsx: 'automatic',
-  logLevel: 'error',
-  plugins: [
-    {
-      name: 'next-server',
-      setup(plugin) {
-        plugin.onResolve({ filter: /^next\/server$/ }, () => ({ path: 'next/server', namespace: 'stand-in' }))
-        plugin.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({
-          contents: 'export const connection = async () => {}',
-        }))
-      },
-    },
-  ],
-})
-const { default: dashboard } = (await import(`${process.cwd()}/node_modules/.cache/ossia-dashboard.mjs`)) as {
-  default: string
-}
+const dashboard = await renderDashboard()
 
 const browser = await chromium.launch()
 

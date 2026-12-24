@@ -11,10 +11,11 @@
     "src/adapters/*.ts",
     "scripts/*.ts",
     "e2e/*.spec.ts",
-    "site/{eleventy.config,demo}.js"
+    "site/site.js"
   ],
   "project": ["{src,scripts,test}/**/*.{ts,tsx}", "e2e/*.ts"],
   "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"],
   "ignoreBinaries": ["hk"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "eleventy": false
 }

@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { IdAttributePlugin } from '@11ty/eleventy'
+import { renderDashboard } from '../scripts/dashboard.ts'
 import { assign, unitKey } from '../src/core/assign.ts'
 
 const DOCS = 'docs'
@@ -101,15 +102,19 @@ export default function (eleventy) {
       .replaceAll(/\]\(docs\/([\w-]+)\.md\)/g, (_, name) => `](${SITE}${docUrl(name)})`)
       .replaceAll('](skills/', '](https://github.com/piccolecose/ossia/blob/main/skills/'),
   )
+  eleventy.addGlobalData('hasVideo', existsSync('site/media/ossia-launch.mp4'))
   eleventy.addGlobalData('report', sampleReport)
+  eleventy.addGlobalData('dashboard', renderDashboard)
   eleventy.addGlobalData('visitors', visitors)
 
   eleventy.addPlugin(IdAttributePlugin)
   eleventy.addPassthroughCopy({
-    'site/css': 'css',
+    'site/site.css': 'site.css',
     'site/fonts': 'fonts',
-    'site/demo.js': 'demo.js',
+    'site/site.js': 'site.js',
     'site/og.png': 'og.png',
+    'site/texture.jpg': 'texture.jpg',
+    'site/media': 'media',
     'site/_headers': '_headers',
     'docs/images': 'images',
     'docs/public/logo.svg': 'logo.svg',
